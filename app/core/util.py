@@ -1,4 +1,5 @@
 import hashlib
+import html
 import json
 from datetime import UTC, datetime
 
@@ -13,3 +14,7 @@ def canonical(value) -> str:
 
 def digest(value) -> str:
     return hashlib.sha256(canonical(value).encode()).hexdigest()
+
+
+def clean_text(value, limit=500):
+    return " ".join(html.unescape(str(value or "")).split())[:limit]

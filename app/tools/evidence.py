@@ -1,20 +1,15 @@
 """Reference metadata only; never infer or assert a clinical interaction."""
 
-import html
 import re
 from pathlib import Path
 from uuid import UUID
 
-from app.core.util import utc_now
+from app.core.util import clean_text, utc_now
+from app.services.rxnorm_service import RxNormService
 from app.tools.http import PublicHTTP, SourceError
 
-RX = "https://rxnav.nlm.nih.gov/REST"
 PUBMED = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 FDA = "https://api.fda.gov/drug/label.json"
-
-
-def clean_text(value, limit=500):
-    return " ".join(html.unescape(str(value or "")).split())[:limit]
 
 
 def canonical_reference(source, identifier):
@@ -103,79 +98,8 @@ class LiveSources:
         self.email = pubmed_email
         self.label_index = label_index
 
-    @staticmethod
-    def _ingredient(item):
-        return {
-            "rxcui": str(item["rxcui"]),
-            "name": clean_text(item["name"], 100),
-            "tty": item["tty"],
-        }
-
     def normalize(self, name):
-        response = self.http.get(
-            "RxNorm",
-            f"{RX}/rxcui.json",
-            {
-                "name": name,
-                "search": 1,
-            },
-        )
-        ids = response.get("idGroup", {}).get("rxnormId") or []
-        if not isinstance(ids, list):
-            raise SourceError("RxNorm", "invalid_response")
-        ids = list(dict.fromkeys(str(x) for x in ids if str(x).isdigit()))
-        if len(ids) != 1:
-            return {
-                "input": name,
-                "status": "ambiguous" if ids else "unresolved",
-                "candidate_count": len(ids),
-                "ingredients": [],
-            }
-        rxcui = ids[0]
-        prop = (
-            self.http.get("RxNorm", f"{RX}/rxcui/{rxcui}/properties.json").get(
-                "properties"
-            )
-            or {}
-        )
-        if prop.get("tty") in {"IN", "PIN"} and prop.get("name"):
-            ingredients = [self._ingredient({**prop, "rxcui": rxcui})]
-            method = "ingredient_exact_normalized"
-        else:
-            # Do not silently guess among related ingredients or products.
-            related = (
-                self.http.get(
-                    "RxNorm", f"{RX}/rxcui/{rxcui}/related.json", {"tty": "IN"}
-                )
-                .get("relatedGroup", {})
-                .get("conceptGroup")
-                or []
-            )
-            candidates = {}
-            for group in related:
-                for item in group.get("conceptProperties") or []:
-                    if (
-                        item.get("tty") == "IN"
-                        and item.get("name")
-                        and str(item.get("rxcui", "")).isdigit()
-                    ):
-                        candidates[str(item["rxcui"])] = self._ingredient(item)
-            if len(candidates) != 1:
-                return {
-                    "input": name,
-                    "status": "needs_ingredient_review",
-                    "candidate_count": len(candidates),
-                    "ingredients": [],
-                }
-            ingredients = list(candidates.values())
-            method = "single_related_ingredient"
-        return {
-            "input": name,
-            "status": "resolved",
-            "method": method,
-            "matched_rxcui": rxcui,
-            "ingredients": ingredients,
-        }
+        return RxNormService(self.http).normalize(name)
 
     def labels(self, ingredient):
         term = ingredient["name"].replace("\\", "").replace('"', "").upper()
@@ -207,7 +131,7 @@ class LiveSources:
                 ref = reference(
                     "openFDA",
                     item.get("set_id"),
-                    title + " — label record",
+                    title + " â€” label record",
                     item.get("effective_time"),
                     origin="live_api",
                     interaction_section_present=bool(item.get("drug_interactions")),
@@ -234,7 +158,7 @@ class LiveSources:
                         "openFDA",
                         item.get("set_id"),
                         ", ".join(item.get("generic_names") or [ingredient["name"]])
-                        + " — local label record",
+                        + " â€” local label record",
                         item.get("effective_time"),
                         origin="local_audit_index",
                         interaction_section_present=item.get(

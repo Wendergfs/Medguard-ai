@@ -3,12 +3,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import frontend
-from app.api.routes import router
+from app.api.routes import authenticate, router
+from app.api.rxnorm import router as rxnorm_router
 from app.core.config import Settings
 from app.services.graph import GraphStore
 from app.services.store import Store
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None):
         return FileResponse(WEB / "index.html")
 
     app.include_router(router)
+    app.include_router(rxnorm_router, dependencies=[Depends(authenticate)])
     app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
     return app
 

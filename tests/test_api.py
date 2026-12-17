@@ -199,3 +199,17 @@ def test_configured_graph_readiness_connected(config, monkeypatch):
     response = client.get("/ready")
     assert response.status_code == 200
     assert response.json()["neo4j"] == "connected"
+
+
+def test_rxnorm_route(client, monkeypatch):
+    from app.api import rxnorm
+
+    async def unavailable(**kwargs):
+        raise rxnorm.RxNormServiceError("internal detail")
+
+    monkeypatch.setattr(rxnorm, "search_rxnorm_medications", unavailable)
+    url = "/api/v1/rxnorm/search"
+    assert client.get(url, params={"term": "Alpha"}).status_code == 401
+    assert client.get(url, params={"term": "  "}, headers=HEADERS).status_code == 422
+    response = client.get(url, params={"term": "Alpha"}, headers=HEADERS)
+    assert response.status_code == 502 and "internal detail" not in response.text
