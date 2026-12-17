@@ -1,6 +1,5 @@
-
-import json
 import csv
+import json
 import random
 from pathlib import Path
 
@@ -15,103 +14,205 @@ INPUT_FILE = (
 )
 
 OUTPUT_DIR = PROJECT_ROOT / "data" / "processed" / "medication_matches"
+OUTPUT_FILE = OUTPUT_DIR / "matching_review_sample_v2.csv"
 
-OUTPUT_FILE = OUTPUT_DIR / "matching_review_sample.csv"
-
-SAMPLE_SIZE = 100
+MATCHED_PASSAGE_SAMPLE_SIZE = 100
+UNRESOLVED_PASSAGE_SAMPLE_SIZE = 25
+UNMATCHED_PASSAGE_SAMPLE_SIZE = 25
+CONTEXT_CHARACTERS = 180
 RANDOM_SEED = 42
 
 
-def create_review_sample():
+def reservoir_add(reservoir, record, seen_count, sample_size):
+    if len(reservoir) < sample_size:
+        reservoir.append(record)
+        return
 
+    replacement_index = random.randrange(seen_count)
+    if replacement_index < sample_size:
+        reservoir[replacement_index] = record
+
+
+def matched_context(record, mention):
+    text = record.get("source_text", "")
+    start = mention.get("start")
+    end = mention.get("end")
+
+    if not isinstance(start, int) or not isinstance(end, int):
+        return text[: CONTEXT_CHARACTERS * 2 + 1], "", ""
+
+    context_start = max(0, start - CONTEXT_CHARACTERS)
+    context_end = min(len(text), end + CONTEXT_CHARACTERS)
+    context = text[context_start:context_end]
+
+    if context_start:
+        context = "..." + context
+    if context_end < len(text):
+        context += "..."
+
+    return context, start, end
+
+
+def concept_summary(concepts):
+    return "; ".join(
+        "{} | {} | {}".format(
+            concept.get("rxcui", ""),
+            concept.get("name", ""),
+            concept.get("term_type", ""),
+        )
+        for concept in concepts
+    )
+
+
+def create_review_sample():
     if not INPUT_FILE.exists():
         raise FileNotFoundError(INPUT_FILE)
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    random.seed(RANDOM_SEED)
 
-    records = []
+    matched_reservoir = []
+    unresolved_reservoir = []
+    unmatched_reservoir = []
+    matched_seen = 0
+    unresolved_seen = 0
+    unmatched_seen = 0
 
-    print("Loading matching results...")
-
-    with open(INPUT_FILE, "r", encoding="utf-8") as file:
-
-        for line in file:
-
+    with INPUT_FILE.open("r", encoding="utf-8") as source:
+        for line_number, line in enumerate(source, start=1):
             if not line.strip():
                 continue
 
-            record = json.loads(line)
-            records.append(record)
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(
+                    f"Invalid JSON in {INPUT_FILE}, line {line_number}"
+                ) from error
 
-    random.seed(RANDOM_SEED)
+            if record.get("medication_mentions"):
+                matched_seen += 1
+                reservoir_add(
+                    matched_reservoir,
+                    record,
+                    matched_seen,
+                    MATCHED_PASSAGE_SAMPLE_SIZE,
+                )
 
-    sample_size = min(SAMPLE_SIZE, len(records))
+            if record.get("unresolved_medication_mentions"):
+                unresolved_seen += 1
+                reservoir_add(
+                    unresolved_reservoir,
+                    record,
+                    unresolved_seen,
+                    UNRESOLVED_PASSAGE_SAMPLE_SIZE,
+                )
 
-    sample = random.sample(records, sample_size)
+            if not record.get("medication_mentions") and not record.get(
+                "unresolved_medication_mentions"
+            ):
+                unmatched_seen += 1
+                reservoir_add(
+                    unmatched_reservoir,
+                    record,
+                    unmatched_seen,
+                    UNMATCHED_PASSAGE_SAMPLE_SIZE,
+                )
 
-    with open(
-        OUTPUT_FILE,
+    fields = [
+        "sample_group",
+        "source_record_id",
+        "effective_time",
+        "matched_text",
+        "context",
+        "start",
+        "end",
+        "candidate_concepts",
+        "unresolved_reason",
+        "match_status",
+        "review_result",
+        "correct_medication",
+        "review_notes",
+    ]
+
+    with OUTPUT_FILE.open(
         "w",
         encoding="utf-8-sig",
-        newline=""
-    ) as file:
-
-        writer = csv.DictWriter(
-            file,
-            fieldnames=[
-                "source_record_id",
-                "source_text",
-                "matched_text",
-                "rxcui",
-                "term_type",
-                "match_status",
-                "manual_correct",
-                "correct_medication",
-                "review_notes"
-            ]
-        )
-
+        newline="",
+    ) as output:
+        writer = csv.DictWriter(output, fieldnames=fields)
         writer.writeheader()
 
-        for record in sample:
+        for record in matched_reservoir:
+            mentions = record["medication_mentions"]
+            mention = random.choice(mentions)
+            context, start, end = matched_context(record, mention)
 
-            mentions = record.get("medication_mentions", [])
+            writer.writerow({
+                "sample_group": "matched_passage",
+                "source_record_id": record.get("source_record_id", ""),
+                "effective_time": record.get("effective_time", ""),
+                "matched_text": mention.get("matched_text", ""),
+                "context": context,
+                "start": start,
+                "end": end,
+                "candidate_concepts": concept_summary(
+                    mention.get("concepts", [])
+                ),
+                "unresolved_reason": "",
+                "match_status": mention.get("match_status", ""),
+                "review_result": "",
+                "correct_medication": "",
+                "review_notes": "",
+            })
 
-            if not mentions:
+        for record in unresolved_reservoir:
+            mention = random.choice(
+                record["unresolved_medication_mentions"]
+            )
+            context, start, end = matched_context(record, mention)
 
-                writer.writerow({
-                    "source_record_id": record.get("source_record_id"),
-                    "source_text": record.get("source_text"),
-                    "matched_text": "",
-                    "rxcui": "",
-                    "term_type": "",
-                    "match_status": "unmatched",
-                    "manual_correct": "",
-                    "correct_medication": "",
-                    "review_notes": ""
-                })
+            writer.writerow({
+                "sample_group": "unresolved_mention",
+                "source_record_id": record.get("source_record_id", ""),
+                "effective_time": record.get("effective_time", ""),
+                "matched_text": mention.get("matched_text", ""),
+                "context": context,
+                "start": start,
+                "end": end,
+                "candidate_concepts": "",
+                "unresolved_reason": mention.get("reason", ""),
+                "match_status": "unresolved",
+                "review_result": "",
+                "correct_medication": "",
+                "review_notes": "",
+            })
 
-            else:
+        for record in unmatched_reservoir:
+            writer.writerow({
+                "sample_group": "unmatched_passage",
+                "source_record_id": record.get("source_record_id", ""),
+                "effective_time": record.get("effective_time", ""),
+                "matched_text": "",
+                "context": record.get("source_text", ""),
+                "start": "",
+                "end": "",
+                "candidate_concepts": "",
+                "unresolved_reason": "",
+                "match_status": "unmatched",
+                "review_result": "",
+                "correct_medication": "",
+                "review_notes": "",
+            })
 
-                for mention in mentions:
-
-                    for concept in mention.get("concepts", []):
-
-                        writer.writerow({
-                            "source_record_id": record.get("source_record_id"),
-                            "source_text": record.get("source_text"),
-                            "matched_text": mention.get("matched_text"),
-                            "rxcui": concept.get("rxcui"),
-                            "term_type": concept.get("term_type"),
-                            "match_status": mention.get("match_status"),
-                            "manual_correct": "",
-                            "correct_medication": "",
-                            "review_notes": ""
-                        })
-
-    print("\n========== Review Sample ==========")
-    print(f"Passages sampled: {sample_size}")
-    print(f"Output: {OUTPUT_FILE}")
+    print("Review sample created:")
+    print(f"  Matched passages available: {matched_seen:,}")
+    print(f"  Matched passages sampled:   {len(matched_reservoir):,}")
+    print(f"  Unresolved passages available: {unresolved_seen:,}")
+    print(f"  Unresolved passages sampled:   {len(unresolved_reservoir):,}")
+    print(f"  Unmatched passages available: {unmatched_seen:,}")
+    print(f"  Unmatched passages sampled:   {len(unmatched_reservoir):,}")
+    print(f"  Output: {OUTPUT_FILE}")
 
 
 if __name__ == "__main__":

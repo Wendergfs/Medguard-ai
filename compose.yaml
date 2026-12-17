@@ -1,4 +1,13 @@
 services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: medguard-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    restart: unless-stopped
+
   api:
     build:
       context: .
@@ -10,7 +19,16 @@ services:
       APP_NAME: MedGuard AI
       APP_ENV: development
       LOG_LEVEL: INFO
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: medguard_evidence_bge_small_v1
+      QDRANT_EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
+    depends_on:
+      - qdrant
     volumes:
       - ./app:/app/app
       - ./tests:/app/tests
     restart: unless-stopped
+
+volumes:
+  qdrant_storage:

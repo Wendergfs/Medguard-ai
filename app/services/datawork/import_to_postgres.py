@@ -1,8 +1,9 @@
 
+import argparse
 import json
 from pathlib import Path
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import delete, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -22,6 +23,58 @@ CANDIDATES_FILE = ROOT / "app/services/datawork/interaction_candidates.jsonl"
 MATCHES_FILE = ROOT / "data/processed/medication_matches/medication_matches.jsonl"
 
 BATCH_SIZE = 1000
+
+
+def validate_evidence_schema(session):
+    columns = session.execute(
+        text(
+            """
+            SELECT column_name, data_type, character_maximum_length
+            FROM information_schema.columns
+            WHERE table_schema = current_schema()
+              AND table_name = 'evidence_passages'
+            """
+        )
+    ).all()
+    column_types = {
+        name: (data_type, max_length)
+        for name, data_type, max_length in columns
+    }
+
+    if not column_types:
+        raise RuntimeError(
+            "PostgreSQL table 'evidence_passages' is missing. "
+            "Create the tables before running the importer."
+        )
+
+    minimum_lengths = {
+        "source_record_id": 36,
+        "version": 21,
+    }
+    incompatible = []
+
+    for column_name, minimum_length in minimum_lengths.items():
+        column = column_types.get(column_name)
+        if column is None:
+            incompatible.append(f"{column_name} is missing")
+            continue
+
+        data_type, max_length = column
+        if data_type != "text" and max_length is not None:
+            if max_length < minimum_length:
+                incompatible.append(
+                    f"{column_name} allows {max_length} characters; "
+                    f"at least {minimum_length} are required"
+                )
+
+    if incompatible:
+        details = "; ".join(incompatible)
+        raise RuntimeError(
+            "The evidence_passages schema is too narrow: "
+            f"{details}. Apply "
+            "app/tools/migrations/001_widen_evidence_passage_columns.sql "
+            "before importing. No records have been imported by this run."
+        )
 
 
 def read_batches(path, batch_size=BATCH_SIZE):
@@ -199,8 +252,12 @@ def import_evidence(session):
 # 3. MEDICATION MENTIONS
 # --------------------------------------------------
 
-def import_mentions(session):
+def import_mentions(session, refresh=False):
     print("\n[3/3] Importing medication mentions...")
+
+    if refresh:
+        print("Refresh enabled: replacing existing medication mentions.")
+        session.execute(delete(MedicationMention))
 
     # Load the 82k unique RxCUIs once instead of querying
     # the database for every medication mention.
@@ -291,7 +348,8 @@ def import_mentions(session):
 
         total_mentions += len(mention_rows)
 
-        session.commit()
+        if not refresh:
+            session.commit()
 
         if total_passages % 10000 < BATCH_SIZE:
             print(
@@ -302,6 +360,12 @@ def import_mentions(session):
     print(f"Mentions prepared: {total_mentions:,}")
     print(f"Missing passages: {missing_passages:,}")
     print(f"Missing medication concepts: {missing_medications:,}")
+
+    if refresh:
+        # Keep the delete and full reload atomic. If anything fails before
+        # this commit, main() rolls the transaction back and restores the
+        # previous mention set.
+        session.commit()
 
 
 # --------------------------------------------------
@@ -324,6 +388,19 @@ def print_summary(session):
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Import MedGuard AI terminology and FDA evidence."
+    )
+    parser.add_argument(
+        "--refresh-mentions",
+        action="store_true",
+        help=(
+            "Atomically replace medication_mentions from the current matcher "
+            "output instead of only inserting missing rows."
+        ),
+    )
+    args = parser.parse_args()
+
     for path in [
         RXNORM_FILE,
         CANDIDATES_FILE,
@@ -336,9 +413,10 @@ def main():
 
     with Session(engine) as session:
         try:
+            validate_evidence_schema(session)
             import_rxnorm(session)
             import_evidence(session)
-            import_mentions(session)
+            import_mentions(session, refresh=args.refresh_mentions)
             print_summary(session)
 
         except Exception:

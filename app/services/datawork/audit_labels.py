@@ -1,9 +1,13 @@
-﻿import glob
 import json
 import os
 import ijson
 
-files = sorted(glob.glob("drug-label-*.json"))
+try:
+    from .paths import find_openfda_files
+except ImportError:  # Support direct execution by file path.
+    from paths import find_openfda_files
+
+files = find_openfda_files()
 total = 0
 
 for path in files:
@@ -11,7 +15,7 @@ for path in files:
     field_counts = {}
     sample = None
 
-    with open(path, "rb") as f:
+    with path.open("rb") as f:
         for record in ijson.items(f, "results.item"):
             count += 1
 

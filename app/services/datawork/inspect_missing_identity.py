@@ -1,8 +1,13 @@
 
-import glob
-import ijson
 import re
 from collections import Counter
+
+import ijson
+
+try:
+    from .paths import find_openfda_files
+except ImportError:  # Support direct execution by file path.
+    from paths import find_openfda_files
 
 patterns = {
     "brand_or_named_drug": re.compile(
@@ -19,8 +24,8 @@ patterns = {
 counts = Counter()
 examples = {key: [] for key in patterns}
 
-for path in sorted(glob.glob("drug-label-*.json")):
-    with open(path, "rb") as source:
+for path in find_openfda_files():
+    with path.open("rb") as source:
         for record in ijson.items(source, "results.item"):
             interaction = record.get("drug_interactions")
             if not interaction:

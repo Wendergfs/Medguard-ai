@@ -1,10 +1,14 @@
 
-import glob
 import json
-import os
+
 import ijson
 
-OUTPUT = "drug_label_evidence.jsonl"
+try:
+    from .paths import DATAWORK_DIR, find_openfda_files
+except ImportError:  # Support direct execution by file path.
+    from paths import DATAWORK_DIR, find_openfda_files
+
+OUTPUT = DATAWORK_DIR / "drug_label_evidence.jsonl"
 
 FIELDS = [
     "active_ingredient",
@@ -19,11 +23,11 @@ total = 0
 written = 0
 seen_ids = set()
 
-with open(OUTPUT, "w", encoding="utf-8") as out:
-    for path in sorted(glob.glob("drug-label-*.json")):
-        print(f"Processing {os.path.basename(path)}...")
+with OUTPUT.open("w", encoding="utf-8") as out:
+    for path in find_openfda_files():
+        print(f"Processing {path.name}...")
 
-        with open(path, "rb") as source:
+        with path.open("rb") as source:
             for record in ijson.items(source, "results.item"):
                 total += 1
                 record_id = record.get("id")
@@ -58,4 +62,4 @@ print("\nFinished.")
 print(f"Total records scanned: {total:,}")
 print(f"Unique IDs found: {len(seen_ids):,}")
 print(f"Evidence records written: {written:,}")
-print(f"Output file: {os.path.abspath(OUTPUT)}")
+print(f"Output file: {OUTPUT}")

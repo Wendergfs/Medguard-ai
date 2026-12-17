@@ -7,6 +7,7 @@ dist/
 build/
 
 # Virtual environments
+.venv*/
 .venv/
 venv/
 env/
@@ -32,7 +33,6 @@ app/services/datawork/*_sample.csv
 
 # Local diagnostic logs can contain machine paths, SQL, and data excerpts
 /import_error.txt
-/details.md
 
 # Logs
 *.log

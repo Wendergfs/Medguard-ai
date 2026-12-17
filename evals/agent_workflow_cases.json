@@ -1,0 +1,38 @@
+[
+  {
+    "name": "retrieve_verify_and_route_pair_evidence",
+    "request": {
+      "medications": ["warfarin", "ibuprofen"],
+      "query": "bleeding risk",
+      "match_all_medications": true,
+      "limit": 10
+    },
+    "expected_analysis_status": "candidate_evidence_for_human_review",
+    "expected_retrieval_attempts": 1,
+    "expected_query_broadened": false
+  },
+  {
+    "name": "broaden_once_when_query_has_no_hits",
+    "request": {
+      "medications": ["warfarin"],
+      "query": "medguard-unrelated-term-qzvqxyz",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_analysis_status": "candidate_evidence_for_human_review",
+    "expected_retrieval_attempts": 2,
+    "expected_query_broadened": true
+  },
+  {
+    "name": "abstain_when_medication_is_unresolved",
+    "request": {
+      "medications": ["medguard-unrecognized-eval-term"],
+      "query": "bleeding risk",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_analysis_status": "incomplete_medication_resolution",
+    "expected_retrieval_attempts": 1,
+    "expected_query_broadened": false
+  }
+]

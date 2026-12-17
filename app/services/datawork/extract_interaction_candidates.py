@@ -1,11 +1,15 @@
 
-import glob
 import json
-import os
 import re
+
 import ijson
 
-OUTPUT = "interaction_candidates.jsonl"
+try:
+    from .paths import DATAWORK_DIR, find_openfda_files
+except ImportError:  # Support direct execution by file path.
+    from paths import DATAWORK_DIR, find_openfda_files
+
+OUTPUT = DATAWORK_DIR / "interaction_candidates.jsonl"
 
 # Diagnostic patterns only. Expand and validate against a
 # medication terminology source before relying on these results.
@@ -26,11 +30,11 @@ compiled = {
 records_scanned = 0
 candidates_written = 0
 
-with open(OUTPUT, "w", encoding="utf-8") as out:
-    for path in sorted(glob.glob("drug-label-*.json")):
-        print("Processing:", os.path.basename(path))
+with OUTPUT.open("w", encoding="utf-8") as out:
+    for path in find_openfda_files():
+        print("Processing:", path.name)
 
-        with open(path, "rb") as source:
+        with path.open("rb") as source:
             for record in ijson.items(source, "results.item"):
                 records_scanned += 1
 
@@ -70,4 +74,4 @@ with open(OUTPUT, "w", encoding="utf-8") as out:
 print("\nExtraction finished.")
 print("Source records scanned:", records_scanned)
 print("Candidate passages written:", candidates_written)
-print("Output:", os.path.abspath(OUTPUT))
+print("Output:", OUTPUT)

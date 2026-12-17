@@ -1,0 +1,84 @@
+[
+  {
+    "name": "warfarin_ibuprofen_bleeding_risk",
+    "request": {
+      "medications": ["warfarin", "ibuprofen"],
+      "query": "bleeding risk",
+      "match_all_medications": true,
+      "limit": 10
+    },
+    "expected_rxcuis": ["11289", "5640"],
+    "expected_source_record_ids": [
+      "42473c39-b5b9-429c-a21f-8c63cbb65310"
+    ],
+    "expected_status": "evidence_found",
+    "expected_verification_statuses": [
+      "direct_pair_evidence_requires_review",
+      "class_level_evidence_requires_review"
+    ]
+  },
+  {
+    "name": "finerenone_cyp3a4_inhibitor",
+    "request": {
+      "medications": ["finerenone"],
+      "query": "CYP3A4 inhibitor",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_rxcuis": ["2562811"],
+    "expected_source_record_ids": [
+      "28aa9af2-2939-46e0-8c9c-af939e81b551"
+    ],
+    "expected_status": "evidence_found",
+    "expected_verification_statuses": [
+      "single_medication_evidence_requires_review"
+    ]
+  },
+  {
+    "name": "warfarin_inr_monitoring",
+    "request": {
+      "medications": ["warfarin"],
+      "query": "INR monitoring",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_rxcuis": ["11289"],
+    "expected_source_record_ids": [
+      "ae5eb2cc-91f6-42b7-9dba-b3a79a8f2b8c"
+    ],
+    "expected_status": "evidence_found",
+    "expected_verification_statuses": [
+      "single_medication_evidence_requires_review"
+    ]
+  },
+  {
+    "name": "unrecognized_medication_is_reported",
+    "request": {
+      "medications": ["medguard-unrecognized-eval-term"],
+      "query": "bleeding risk",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_rxcuis": [],
+    "expected_source_record_ids": [],
+    "expected_status": "no_resolved_medications",
+    "expected_verification_statuses": [
+      "incomplete_medication_resolution"
+    ]
+  },
+  {
+    "name": "relevant_source_not_found",
+    "request": {
+      "medications": ["warfarin"],
+      "query": "medguard-unrelated-term-qzvqxyz",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_rxcuis": ["11289"],
+    "expected_source_record_ids": [],
+    "expected_status": "no_evidence_found",
+    "expected_verification_statuses": [
+      "insufficient_evidence"
+    ]
+  }
+]

@@ -1,5 +1,8 @@
 from fastapi import FastAPI
 
+from app.api.analysis import router as analysis_router
+from app.api.evidence import router as evidence_router
+
 app = FastAPI(
     title="MedGuard AI",
     description=(
@@ -7,6 +10,9 @@ app = FastAPI(
     ),
     version="0.1.0",
 )
+
+app.include_router(evidence_router)
+app.include_router(analysis_router)
 
 
 @app.get("/", tags=["System"])

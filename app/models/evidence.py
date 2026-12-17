@@ -1,7 +1,11 @@
 
 from sqlalchemy import (
-    Column, BigInteger, Text, String,
-    JSON, UniqueConstraint
+    BigInteger,
+    Column,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
 )
 from app.core.database import Base
 
@@ -13,7 +17,7 @@ class EvidencePassage(Base):
 
     source_record_id = Column(Text, nullable=False)
     effective_time = Column(String(30))
-    version = Column(String(50))
+    version = Column(Text)
 
     source_text = Column(Text, nullable=False)
     extraction_status = Column(

@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-file_path = Path("app/services/datawork/interaction_candidates.jsonl")
+BASE_DIR = Path(__file__).resolve().parent
+file_path = BASE_DIR / "interaction_candidates.jsonl"
 
 max_length = 0
 longest_values = []

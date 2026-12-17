@@ -1,6 +1,10 @@
 
-import glob
 import ijson
+
+try:
+    from .paths import find_openfda_files
+except ImportError:  # Support direct execution by file path.
+    from paths import find_openfda_files
 
 total = 0
 empty = 0
@@ -8,8 +12,8 @@ whitespace_only = 0
 missing_identity = 0
 examples = []
 
-for path in sorted(glob.glob("drug-label-*.json")):
-    with open(path, "rb") as source:
+for path in find_openfda_files():
+    with path.open("rb") as source:
         for record in ijson.items(source, "results.item"):
             value = record.get("drug_interactions")
 

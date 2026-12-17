@@ -1,6 +1,11 @@
-﻿import glob
-import ijson
 from collections import Counter
+
+import ijson
+
+try:
+    from .paths import find_openfda_files
+except ImportError:  # Support direct execution by file path.
+    from paths import find_openfda_files
 
 seen_ids = set()
 duplicate_ids = Counter()
@@ -9,8 +14,8 @@ missing_ids = 0
 interaction_records = 0
 samples_printed = 0
 
-for path in sorted(glob.glob("drug-label-*.json")):
-    with open(path, "rb") as f:
+for path in find_openfda_files():
+    with path.open("rb") as f:
         for record in ijson.items(f, "results.item"):
             total += 1
 
