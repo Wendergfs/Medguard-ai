@@ -6,7 +6,6 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 CASES_FILE = PROJECT_ROOT / "evals" / "agent_workflow_cases.json"
 API_BASE_URL = os.getenv("MEDGUARD_API_URL", "http://127.0.0.1:8000")

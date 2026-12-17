@@ -4,15 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
+from app.core.data_source import active_data_source
 from app.services.retrieval.evidence_retriever import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
     MAX_MEDICATIONS,
     MAX_QUERY_LENGTH,
     EvidenceDatabaseError,
-    search_evidence,
 )
-
+from app.services.retrieval.evidence_search import search_with_source
 
 router = APIRouter(prefix="/evidence", tags=["Evidence retrieval"])
 
@@ -41,13 +41,17 @@ class EvidenceSearchRequest(BaseModel):
 
 
 def get_database_session():
-    try:
-        from app.core.database import SessionLocal
-    except ValueError as error:
+    if active_data_source() == "demo":
+        yield None
+        return
+
+    from app.core.database import SessionLocal
+
+    if SessionLocal is None:
         raise HTTPException(
             status_code=503,
             detail="Evidence retrieval is unavailable: DATABASE_URL is not configured.",
-        ) from error
+        )
 
     session = SessionLocal()
     try:
@@ -59,10 +63,10 @@ def get_database_session():
 @router.post("/search")
 def retrieve_evidence(
     request: EvidenceSearchRequest,
-    session: Annotated[Session, Depends(get_database_session)],
+    session: Annotated[Session | None, Depends(get_database_session)],
 ) -> dict:
     try:
-        return search_evidence(
+        return search_with_source(
             session=session,
             medications=request.medications,
             query=request.query,

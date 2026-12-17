@@ -1,8 +1,13 @@
-
 from sqlalchemy import (
-    Column, BigInteger, String, Text, Boolean,
-    ForeignKey, UniqueConstraint
+    BigInteger,
+    Boolean,
+    Column,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
 )
+
 from app.core.database import Base
 
 
@@ -12,10 +17,7 @@ class MedicationTerm(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=True)
 
     rxcui = Column(
-        String(30),
-        ForeignKey("medications.rxcui"),
-        nullable=False,
-        index=True
+        String(30), ForeignKey("medications.rxcui"), nullable=False, index=True
     )
 
     name = Column(Text, nullable=False)
@@ -26,10 +28,6 @@ class MedicationTerm(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            "rxcui",
-            "name",
-            "term_type",
-            "source",
-            name="uq_medication_term"
+            "rxcui", "name", "term_type", "source", name="uq_medication_term"
         ),
     )

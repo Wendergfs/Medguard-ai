@@ -2,6 +2,8 @@
 
 This document describes the project as it exists in the current working tree. It records completed work, how the modules fit together, and the responsibility of each source, configuration, migration, and evaluation file. Local raw datasets, generated files, secrets, virtual environments, and caches are not enumerated one by one; their locations and roles are described below.
 
+> **Note:** This is a historical implementation log. Some "Not implemented" statements below predate the current RAG generation, agent tool calling / MCP endpoint, unified benchmark suite, and web workspace. For the current feature set, use [README.md](README.md), [docs/FEATURES.md](docs/FEATURES.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) as the source of truth.
+
 ## 1. Project goal and current scope
 
 MedGuard AI is intended to become an evidence-grounded medication safety system. A user should eventually be able to submit medications and relevant patient context, and receive a cautious explanation of potential medication risks with traceable sources. The repository has made progress on the evidence and workflow foundation, but it is not yet a clinically validated decision-support system.

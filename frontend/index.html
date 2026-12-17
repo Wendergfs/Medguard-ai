@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MedGuard AI evidence-grounded medication research workspace">
+  <title>MedGuard AI | Research workspace</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="MedGuard AI overview">
+        <span class="brand-mark" aria-hidden="true">M<span></span></span>
+        <span>MedGuard <b>AI</b><small>Research workspace</small></span>
+      </a>
+      <p class="nav-caption">Workspace</p>
+      <nav aria-label="Main navigation">
+        <a href="#overview" data-view="overview" class="nav-link active"><span aria-hidden="true">◫</span> Overview</a>
+        <a href="#ask" data-view="ask" class="nav-link"><span aria-hidden="true">✦</span> Ask (RAG)</a>
+        <a href="#evidence" data-view="evidence" class="nav-link"><span aria-hidden="true">⌕</span> Evidence search</a>
+        <a href="#tools" data-view="tools" class="nav-link"><span aria-hidden="true">⚒</span> Tools &amp; MCP</a>
+        <a href="#benchmarks" data-view="benchmarks" class="nav-link"><span aria-hidden="true">▤</span> Benchmarks</a>
+      </nav>
+      <p class="nav-caption">System</p>
+      <nav aria-label="System navigation">
+        <a href="#settings" data-view="settings" class="nav-link"><span aria-hidden="true">⚙</span> Connection</a>
+        <a href="/docs" class="nav-link"><span aria-hidden="true">↗</span> API documentation</a>
+      </nav>
+      <div class="side-bottom">
+        <span class="status-dot" id="health-dot"></span><strong id="health-label">Checking API</strong>
+        <p id="service-status">Loading data source…</p>
+        <div class="version">MedGuard AI · Academic research edition</div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <header class="topbar">
+        <div class="top-crumb">Workspace <span>/</span> <strong id="breadcrumb">Overview</strong></div>
+        <div class="top-actions">
+          <span id="mode" class="pill">Connecting…</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="notice" role="note">
+          <span class="notice-icon" aria-hidden="true">i</span>
+          <div><strong>Research use only.</strong> Generated answers are grounded in retrieved label passages, but they are not clinical conclusions. Do not enter patient information.</div>
+        </div>
+        <div id="feedback" aria-live="polite" role="status" hidden></div>
+
+        <section data-page="overview">
+          <div class="page-heading">
+            <div><h1>Research overview</h1><p class="muted">Evidence-grounded medication research, end to end.</p></div>
+            <a class="button" href="#ask">✦ Ask a question</a>
+          </div>
+          <div class="stats">
+            <div class="stat"><span>Data source</span><strong id="stat-source">—</strong><small id="stat-source-detail">checking…</small></div>
+            <div class="stat"><span>Generation</span><strong id="stat-llm">—</strong><small id="stat-model">checking…</small></div>
+            <div class="stat"><span>Agent tools</span><strong id="stat-tools">—</strong><small>MCP + LangGraph</small></div>
+            <div class="stat"><span>Framework</span><strong>LangGraph</strong><small>tool-aware workflow</small></div>
+          </div>
+          <div class="grid-2">
+            <section class="card">
+              <h2>Project capabilities</h2>
+              <ul class="feature-list">
+                <li><b>Document management</b><span>Hybrid lexical/vector RAG over FDA label passages, metadata and source-traceable citations.</span></li>
+                <li><b>Tool calling / MCP</b><span>A shared tool registry exposed to the LangGraph agent and an MCP-compatible JSON-RPC endpoint.</span></li>
+                <li><b>Framework</b><span>LangGraph workflow with retrieval, tool use, verification, bounded retry, reporting and abstention.</span></li>
+                <li><b>Benchmarking</b><span>Hit@10, Recall@10, MRR, nDCG@10 plus citation, groundedness and abstention metrics.</span></li>
+                <li><b>Web interface</b><span>This responsive, dependency-free workspace served by the same FastAPI process.</span></li>
+              </ul>
+            </section>
+            <section class="card">
+              <h2>How it works</h2>
+              <ol class="pipeline">
+                <li><span>01</span><div><strong>Normalize</strong><small>Resolve medication names to RxNorm concepts</small></div></li>
+                <li><span>02</span><div><strong>Retrieve</strong><small>Hybrid PostgreSQL + Qdrant, or demo fixture</small></div></li>
+                <li><span>03</span><div><strong>Use tools</strong><small>Coverage summary and citation formatting</small></div></li>
+                <li><span>04</span><div><strong>Verify</strong><small>Coverage checks and bounded query broadening</small></div></li>
+                <li><span>05</span><div><strong>Generate</strong><small>Grounded answer with numbered citations, or abstain</small></div></li>
+              </ol>
+            </section>
+          </div>
+        </section>
+
+        <section data-page="ask" hidden>
+          <div class="page-heading"><div><h1>Ask (RAG)</h1><p class="muted">Generate a short answer grounded in retrieved passages, with citations.</p></div></div>
+          <div class="grid-2">
+            <section class="card">
+              <form id="ask-form">
+                <label for="ask-medications">Medications <small>(comma separated)</small></label>
+                <input id="ask-medications" value="warfarin, ibuprofen" required maxlength="250">
+                <label for="ask-query">Research question <small>(optional)</small></label>
+                <input id="ask-query" value="bleeding risk" maxlength="300">
+                <label class="check"><input type="checkbox" id="ask-match-all"> Require every medication in the same passage</label>
+                <label for="ask-limit">Maximum passages</label>
+                <input id="ask-limit" type="number" value="10" min="1" max="50">
+                <button type="submit" id="ask-submit">Generate answer</button>
+              </form>
+            </section>
+            <section class="card">
+              <h2>Output</h2>
+              <div id="ask-output"><p class="empty">Submit a question to see a grounded answer.</p></div>
+            </section>
+          </div>
+          <section class="card" id="ask-evidence-card" hidden>
+            <h2>Retrieved evidence</h2>
+            <div id="ask-evidence"></div>
+          </section>
+        </section>
+
+        <section data-page="evidence" hidden>
+          <div class="page-heading"><div><h1>Evidence search</h1><p class="muted">Inspect raw passages, metadata and verification without generation.</p></div></div>
+          <section class="card">
+            <form id="search-form" class="inline-form">
+              <label for="search-medications">Medications</label>
+              <input id="search-medications" value="warfarin, ibuprofen" required>
+              <label for="search-query">Query</label>
+              <input id="search-query" value="bleeding risk" maxlength="300">
+              <button type="submit">Search</button>
+            </form>
+          </section>
+          <section class="card"><h2>Results</h2><div id="search-output"><p class="empty">Run a search to inspect passages.</p></div></section>
+        </section>
+
+        <section data-page="tools" hidden>
+          <div class="page-heading"><div><h1>Tools &amp; MCP</h1><p class="muted">One tool registry, used by the agent and exposed over MCP.</p></div></div>
+          <div class="grid-2">
+            <section class="card"><h2>Tool catalogue</h2><div id="tool-list"></div></section>
+            <section class="card">
+              <h2>MCP endpoint</h2>
+              <p><code>POST /mcp</code> · JSON-RPC 2.0 · <code>tools/list</code>, <code>tools/call</code></p>
+              <label for="tool-name">Tool</label>
+              <select id="tool-name"></select>
+              <label for="tool-args">Arguments (JSON)</label>
+              <textarea id="tool-args" rows="7">{"medications": ["warfarin", "ibuprofen"]}</textarea>
+              <button type="button" id="tool-run">Call tool</button>
+              <pre class="code" id="tool-output">Result appears here.</pre>
+            </section>
+          </div>
+        </section>
+
+        <section data-page="benchmarks" hidden>
+          <div class="page-heading"><div><h1>Benchmarks</h1><p class="muted">Retrieval and generation quality on the tracked eval suites.</p></div></div>
+          <section class="card">
+            <div class="button-row">
+              <button type="button" data-suite="retrieval">Run retrieval</button>
+              <button type="button" data-suite="generation">Run generation</button>
+              <button type="button" data-suite="all" class="primary">Run all</button>
+            </div>
+            <div id="benchmark-output"><p class="empty">Choose a suite to run the benchmark.</p></div>
+          </section>
+        </section>
+
+        <section data-page="settings" hidden>
+          <div class="page-heading"><div><h1>Connection</h1><p class="muted">Current runtime configuration.</p></div><button type="button" class="secondary" id="check-health">Refresh status</button></div>
+          <section class="card">
+            <dl class="system-info">
+              <dt>API health</dt><dd id="settings-health">Checking…</dd>
+              <dt>Readiness</dt><dd id="settings-ready">Checking…</dd>
+              <dt>Data source</dt><dd id="settings-source">Checking…</dd>
+              <dt>Generation</dt><dd id="settings-generation">Checking…</dd>
+              <dt>Qdrant</dt><dd id="settings-qdrant">Checking…</dd>
+              <dt>MCP tools</dt><dd id="settings-tools">Checking…</dd>
+            </dl>
+            <p class="muted">Set <code>MEDGUARD_LLM_BASE_URL</code>, <code>MEDGUARD_LLM_API_KEY</code> and <code>MEDGUARD_LLM_MODEL</code> to use an OpenAI-compatible model. Without them, answers use the deterministic extractive fallback.</p>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

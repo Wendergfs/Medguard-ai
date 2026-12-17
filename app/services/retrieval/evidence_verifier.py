@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 
-
 INTERACTION_LANGUAGE = re.compile(
     r"\b(?:interact\w*|concomitant\w*|coadminist\w*|"
     r"co-administ\w*|monitor\w*|contraindicat\w*|avoid\w*|"
@@ -49,8 +48,7 @@ def _alias_groups(resolved_medications: list[dict]) -> list[set[str]]:
 def _all_groups_appear(text: str, alias_groups: list[set[str]]) -> bool:
     normalized_text = text.casefold()
     return bool(alias_groups) and all(
-        any(alias in normalized_text for alias in aliases)
-        for aliases in alias_groups
+        any(alias in normalized_text for alias in aliases) for aliases in alias_groups
     )
 
 
@@ -62,9 +60,8 @@ def _direct_pair_language(text: str, alias_groups: list[set[str]]) -> bool:
     # in the same simple sentence. This is deliberately conservative.
     sentences = re.split(r"(?<=[.!?;])\s+|\n+", text)
     for sentence in sentences:
-        if (
-            _all_groups_appear(sentence, alias_groups)
-            and INTERACTION_LANGUAGE.search(sentence)
+        if _all_groups_appear(sentence, alias_groups) and INTERACTION_LANGUAGE.search(
+            sentence
         ):
             return True
     return False
@@ -83,13 +80,11 @@ def _pair_signals(
         if _all_groups_appear(sentence, alias_groups)
     ]
     has_risk_statement = any(
-        RISK_LANGUAGE.search(sentence)
-        and not NO_EFFECT_LANGUAGE.search(sentence)
+        RISK_LANGUAGE.search(sentence) and not NO_EFFECT_LANGUAGE.search(sentence)
         for sentence in relevant_sentences
     )
     has_no_effect_statement = any(
-        NO_EFFECT_LANGUAGE.search(sentence)
-        for sentence in relevant_sentences
+        NO_EFFECT_LANGUAGE.search(sentence) for sentence in relevant_sentences
     )
     return has_risk_statement, has_no_effect_statement
 
@@ -140,9 +135,7 @@ def verify_evidence(
             alias_groups,
         )
         pair_risk_support = pair_risk_support or record_risk_support
-        pair_no_effect_support = (
-            pair_no_effect_support or record_no_effect_support
-        )
+        pair_no_effect_support = pair_no_effect_support or record_no_effect_support
 
         verified_records.append(
             {
@@ -188,9 +181,7 @@ def verify_evidence(
         "status": status,
         "candidate_evidence_count": len(candidate_records),
         "unresolved_medications": unresolved,
-        "potential_conflict_flag": bool(
-            pair_risk_support and pair_no_effect_support
-        ),
+        "potential_conflict_flag": bool(pair_risk_support and pair_no_effect_support),
         "conflict_check": (
             "pair_sentence_lexical_screen_only_requires_human_review"
             if pair_risk_support and pair_no_effect_support

@@ -148,62 +148,64 @@ def create_review_sample():
             mention = random.choice(mentions)
             context, start, end = matched_context(record, mention)
 
-            writer.writerow({
-                "sample_group": "matched_passage",
-                "source_record_id": record.get("source_record_id", ""),
-                "effective_time": record.get("effective_time", ""),
-                "matched_text": mention.get("matched_text", ""),
-                "context": context,
-                "start": start,
-                "end": end,
-                "candidate_concepts": concept_summary(
-                    mention.get("concepts", [])
-                ),
-                "unresolved_reason": "",
-                "match_status": mention.get("match_status", ""),
-                "review_result": "",
-                "correct_medication": "",
-                "review_notes": "",
-            })
+            writer.writerow(
+                {
+                    "sample_group": "matched_passage",
+                    "source_record_id": record.get("source_record_id", ""),
+                    "effective_time": record.get("effective_time", ""),
+                    "matched_text": mention.get("matched_text", ""),
+                    "context": context,
+                    "start": start,
+                    "end": end,
+                    "candidate_concepts": concept_summary(mention.get("concepts", [])),
+                    "unresolved_reason": "",
+                    "match_status": mention.get("match_status", ""),
+                    "review_result": "",
+                    "correct_medication": "",
+                    "review_notes": "",
+                }
+            )
 
         for record in unresolved_reservoir:
-            mention = random.choice(
-                record["unresolved_medication_mentions"]
-            )
+            mention = random.choice(record["unresolved_medication_mentions"])
             context, start, end = matched_context(record, mention)
 
-            writer.writerow({
-                "sample_group": "unresolved_mention",
-                "source_record_id": record.get("source_record_id", ""),
-                "effective_time": record.get("effective_time", ""),
-                "matched_text": mention.get("matched_text", ""),
-                "context": context,
-                "start": start,
-                "end": end,
-                "candidate_concepts": "",
-                "unresolved_reason": mention.get("reason", ""),
-                "match_status": "unresolved",
-                "review_result": "",
-                "correct_medication": "",
-                "review_notes": "",
-            })
+            writer.writerow(
+                {
+                    "sample_group": "unresolved_mention",
+                    "source_record_id": record.get("source_record_id", ""),
+                    "effective_time": record.get("effective_time", ""),
+                    "matched_text": mention.get("matched_text", ""),
+                    "context": context,
+                    "start": start,
+                    "end": end,
+                    "candidate_concepts": "",
+                    "unresolved_reason": mention.get("reason", ""),
+                    "match_status": "unresolved",
+                    "review_result": "",
+                    "correct_medication": "",
+                    "review_notes": "",
+                }
+            )
 
         for record in unmatched_reservoir:
-            writer.writerow({
-                "sample_group": "unmatched_passage",
-                "source_record_id": record.get("source_record_id", ""),
-                "effective_time": record.get("effective_time", ""),
-                "matched_text": "",
-                "context": record.get("source_text", ""),
-                "start": "",
-                "end": "",
-                "candidate_concepts": "",
-                "unresolved_reason": "",
-                "match_status": "unmatched",
-                "review_result": "",
-                "correct_medication": "",
-                "review_notes": "",
-            })
+            writer.writerow(
+                {
+                    "sample_group": "unmatched_passage",
+                    "source_record_id": record.get("source_record_id", ""),
+                    "effective_time": record.get("effective_time", ""),
+                    "matched_text": "",
+                    "context": record.get("source_text", ""),
+                    "start": "",
+                    "end": "",
+                    "candidate_concepts": "",
+                    "unresolved_reason": "",
+                    "match_status": "unmatched",
+                    "review_result": "",
+                    "correct_medication": "",
+                    "review_notes": "",
+                }
+            )
 
     print("Review sample created:")
     print(f"  Matched passages available: {matched_seen:,}")

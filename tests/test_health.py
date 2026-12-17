@@ -9,11 +9,10 @@ def test_root_endpoint() -> None:
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "name": "MedGuard AI",
-        "version": "0.1.0",
-        "status": "running",
-    }
+    assert response.json()["name"] == "MedGuard AI"
+    assert response.json()["version"] == "0.2.0"
+    assert response.json()["status"] == "running"
+    assert response.json()["workspace"] == "/workspace"
 
 
 def test_health_endpoint() -> None:
@@ -23,7 +22,7 @@ def test_health_endpoint() -> None:
     assert response.json() == {
         "status": "ok",
         "service": "medguard-ai",
-        "version": "0.1.0",
+        "version": "0.2.0",
     }
 
 

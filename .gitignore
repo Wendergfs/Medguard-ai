@@ -27,12 +27,18 @@ htmlcov/
 # Local datasets and generated outputs
 /data/*
 !/data/.gitkeep
+# Tracked synthetic demo fixture used by the offline RAG/workflow/benchmark stack
+!/data/demo/
+!/data/demo/evidence.json
 app/services/datawork/*.json
 app/services/datawork/*.jsonl
 app/services/datawork/*_sample.csv
 
 # Local diagnostic logs can contain machine paths, SQL, and data excerpts
 /import_error.txt
+
+# Teammate's separate working copy — kept on disk, never committed here
+/Medguard-ai-dev/
 
 # Logs
 *.log

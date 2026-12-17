@@ -1,8 +1,13 @@
-
 from sqlalchemy import (
-    Column, BigInteger, String, Text,
-    ForeignKey, Integer, UniqueConstraint
+    BigInteger,
+    Column,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
 )
+
 from app.core.database import Base
 
 
@@ -11,17 +16,9 @@ class MedicationMention(Base):
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
 
-    passage_id = Column(
-        BigInteger,
-        ForeignKey("evidence_passages.id"),
-        nullable=False
-    )
+    passage_id = Column(BigInteger, ForeignKey("evidence_passages.id"), nullable=False)
 
-    rxcui = Column(
-        String(30),
-        ForeignKey("medications.rxcui"),
-        nullable=False
-    )
+    rxcui = Column(String(30), ForeignKey("medications.rxcui"), nullable=False)
 
     matched_text = Column(Text, nullable=False)
 
@@ -38,6 +35,6 @@ class MedicationMention(Base):
             "matched_text",
             "start",
             "end",
-            name="uq_medication_mention"
+            name="uq_medication_mention",
         ),
     )

@@ -8,7 +8,6 @@ from app.api.evidence import EvidenceSearchRequest, get_database_session
 from app.services.agentic.evidence_workflow import run_evidence_workflow
 from app.services.retrieval.evidence_retriever import EvidenceDatabaseError
 
-
 router = APIRouter(prefix="/analysis", tags=["Agentic evidence workflow"])
 logger = logging.getLogger(__name__)
 
@@ -16,7 +15,7 @@ logger = logging.getLogger(__name__)
 @router.post("/run")
 def run_analysis_workflow(
     request: EvidenceSearchRequest,
-    session: Annotated[Session, Depends(get_database_session)],
+    session: Annotated[Session | None, Depends(get_database_session)],
 ) -> dict:
     try:
         return run_evidence_workflow(
@@ -34,7 +33,7 @@ def run_analysis_workflow(
                 status_code=503,
                 detail=(
                     "LangGraph is not installed in the API environment. "
-                    'Activate the project environment and run '
+                    "Activate the project environment and run "
                     '`python -m pip install -e ".[dev]"`. '
                 ),
             ) from error

@@ -1,5 +1,5 @@
-import json
 import os
+
 import ijson
 
 try:
@@ -40,7 +40,10 @@ for path in files:
 
     if sample:
         print("Sample product ID:", sample.get("id"))
-        print("Sample active ingredient:", str(sample.get("active_ingredient", []))[:250])
+        print(
+            "Sample active ingredient:",
+            str(sample.get("active_ingredient", []))[:250],
+        )
         print("openFDA fields:", list(sample.get("openfda", {}).keys()))
 
 print(f"\nTOTAL RECORDS ACROSS FILES: {total:,}")

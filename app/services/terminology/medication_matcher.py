@@ -1,11 +1,9 @@
-
 import json
 import re
-from collections import defaultdict, Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from flashtext import KeywordProcessor
-
 
 # --------------------------------------------------
 # PATHS
@@ -40,12 +38,12 @@ REPORT_FILE = OUTPUT_DIR / "medication_matching_report.json"
 
 # Start with the most useful medication terminology types.
 ALLOWED_TERM_TYPES = {
-    "IN",       # Ingredient
-    "PIN",      # Precise ingredient
-    "MIN",      # Multiple ingredients
-    "BN",       # Brand name
-    "SCD",      # Semantic clinical drug
-    "SBD",      # Semantic branded drug
+    "IN",  # Ingredient
+    "PIN",  # Precise ingredient
+    "MIN",  # Multiple ingredients
+    "BN",  # Brand name
+    "SCD",  # Semantic clinical drug
+    "SBD",  # Semantic branded drug
 }
 
 # RxNorm concepts whose exact text is not a medication name in context.
@@ -97,19 +95,16 @@ MIN_TERM_LENGTH = 3
 # LOAD RXNORM DICTIONARY
 # --------------------------------------------------
 
+
 def load_rxnorm_dictionary():
 
     if not DICTIONARY_FILE.exists():
-        raise FileNotFoundError(
-            f"RxNorm dictionary not found: {DICTIONARY_FILE}"
-        )
+        raise FileNotFoundError(f"RxNorm dictionary not found: {DICTIONARY_FILE}")
 
     term_to_concepts = defaultdict(list)
 
-    with open(DICTIONARY_FILE, "r", encoding="utf-8") as file:
-
+    with open(DICTIONARY_FILE, encoding="utf-8") as file:
         for line in file:
-
             record = json.loads(line)
 
             term = record["name"].strip()
@@ -149,12 +144,12 @@ def load_rxnorm_dictionary():
 # BUILD SEARCH ENGINE
 # --------------------------------------------------
 
+
 def build_keyword_processor(term_to_concepts):
 
     processor = KeywordProcessor(case_sensitive=False)
 
     for term in term_to_concepts:
-
         processor.add_keyword(term, term)
 
     return processor
@@ -176,10 +171,10 @@ def is_context_suppressed(term, end, text):
 # FIND CANDIDATE DATASET
 # --------------------------------------------------
 
+
 def find_candidate_file():
 
     for path in CANDIDATE_PATHS:
-
         if path.exists():
             return path
 
@@ -193,6 +188,7 @@ def find_candidate_file():
 # --------------------------------------------------
 # MATCH MEDICATIONS
 # --------------------------------------------------
+
 
 def match_medications():
 
@@ -226,11 +222,11 @@ def match_medications():
     unresolved_term_counts = Counter()
     context_suppressed_counts = Counter()
 
-    with open(input_file, "r", encoding="utf-8") as source, \
-         open(OUTPUT_FILE, "w", encoding="utf-8") as output:
-
+    with (
+        open(input_file, encoding="utf-8") as source,
+        open(OUTPUT_FILE, "w", encoding="utf-8") as output,
+    ):
         for line in source:
-
             if not line.strip():
                 continue
 
@@ -242,30 +238,32 @@ def match_medications():
 
             if not text:
                 passages_without_matches += 1
-                output.write(json.dumps({
-                    "source_record_id": record.get("source_record_id"),
-                    "effective_time": record.get("effective_time"),
-                    "source_text": "",
-                    "medication_mentions": [],
-                    "unresolved_medication_mentions": [],
-                    "mention_count": 0,
-                    "unresolved_mention_count": 0,
-                    "matching_status": "unmatched",
-                }, ensure_ascii=False) + "\n")
+                output.write(
+                    json.dumps(
+                        {
+                            "source_record_id": record.get("source_record_id"),
+                            "effective_time": record.get("effective_time"),
+                            "source_text": "",
+                            "medication_mentions": [],
+                            "unresolved_medication_mentions": [],
+                            "mention_count": 0,
+                            "unresolved_mention_count": 0,
+                            "matching_status": "unmatched",
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
                 continue
 
             # Return the matched keyword and its character positions.
-            found = processor.extract_keywords(
-                text,
-                span_info=True
-            )
+            found = processor.extract_keywords(text, span_info=True)
 
             # Remove duplicate occurrences of the same name
             # within one passage, preserving the first occurrence.
             unique_mentions = {}
 
             for term, start, end in found:
-
                 key = term.lower()
 
                 if is_context_suppressed(key, end, text):
@@ -282,14 +280,11 @@ def match_medications():
             medication_mentions = []
 
             for normalized_term, mention in unique_mentions.items():
-
                 concepts = term_to_concepts[normalized_term]
 
                 # Preserve every possible concept.
                 # Never select an arbitrary RxCUI.
-                concept_ids = sorted({
-                    item["rxcui"] for item in concepts
-                })
+                concept_ids = sorted({item["rxcui"] for item in concepts})
 
                 is_ambiguous = len(concept_ids) > 1
 
@@ -299,18 +294,16 @@ def match_medications():
                 for item in concepts:
                     matched_term_types[item["term_type"]] += 1
 
-                medication_mentions.append({
-                    "matched_text": mention["term"],
-                    "start": mention["start"],
-                    "end": mention["end"],
-                    "concepts": concepts,
-                    "rxcuis": concept_ids,
-                    "match_status": (
-                        "ambiguous"
-                        if is_ambiguous
-                        else "matched"
-                    ),
-                })
+                medication_mentions.append(
+                    {
+                        "matched_text": mention["term"],
+                        "start": mention["start"],
+                        "end": mention["end"],
+                        "concepts": concepts,
+                        "rxcuis": concept_ids,
+                        "match_status": ("ambiguous" if is_ambiguous else "matched"),
+                    }
+                )
 
             unresolved_found = unresolved_processor.extract_keywords(
                 text,
@@ -325,17 +318,18 @@ def match_medications():
                     continue
 
                 unique_unresolved.add(key)
-                unresolved_mentions.append({
-                    "matched_text": term,
-                    "start": start,
-                    "end": end,
-                    "match_status": "unresolved",
-                    "reason": UNRESOLVED_MEDICATION_TERMS[key],
-                })
+                unresolved_mentions.append(
+                    {
+                        "matched_text": term,
+                        "start": start,
+                        "end": end,
+                        "match_status": "unresolved",
+                        "reason": UNRESOLVED_MEDICATION_TERMS[key],
+                    }
+                )
                 unresolved_term_counts[key] += 1
 
             if medication_mentions:
-
                 passages_with_matches += 1
                 total_mentions += len(medication_mentions)
 
@@ -366,9 +360,7 @@ def match_medications():
                 "matching_status": matching_status,
             }
 
-            output.write(
-                json.dumps(result, ensure_ascii=False) + "\n"
-            )
+            output.write(json.dumps(result, ensure_ascii=False) + "\n")
 
     # --------------------------------------------------
     # REPORT
@@ -381,12 +373,11 @@ def match_medications():
         "total_passages": total_passages,
         "passages_with_matches": passages_with_matches,
         "passages_without_matches": passages_without_matches,
-        "passages_with_unresolved_mentions": (
-            passages_with_unresolved_mentions
-        ),
+        "passages_with_unresolved_mentions": (passages_with_unresolved_mentions),
         "passage_match_rate": (
             round(passages_with_matches / total_passages * 100, 2)
-            if total_passages else 0
+            if total_passages
+            else 0
         ),
         "total_unique_mentions_per_passage": total_mentions,
         "total_unresolved_mentions": total_unresolved_mentions,

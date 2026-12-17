@@ -15,8 +15,10 @@ COPY pyproject.toml uv.lock README.md ./
 # Installer les dépendances verrouillées, y compris les outils de développement
 RUN uv sync --locked --extra dev
 
-# Copier le code et les tests
+# Copier le code, l'interface web, les données de démonstration et les tests
 COPY app/ ./app/
+COPY frontend/ ./frontend/
+COPY data/ ./data/
 COPY tests/ ./tests/
 
 ENV PATH="/app/.venv/bin:$PATH"

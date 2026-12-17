@@ -1,4 +1,3 @@
-
 import ijson
 
 try:
@@ -36,33 +35,39 @@ for path in find_openfda_files():
 
             if interactions:
                 with_interactions += 1
-                text = " ".join(interactions) if isinstance(
-                    interactions, list
-                ) else str(interactions)
+                text = (
+                    " ".join(interactions)
+                    if isinstance(interactions, list)
+                    else str(interactions)
+                )
                 text_lengths.append(len(text))
 
                 if has_rxcui or has_ingredients:
                     with_interactions_and_identity += 1
 
                 if len(examples) < 5:
-                    examples.append({
-                        "id": record.get("id"),
-                        "rxcui": product.get("rxcui"),
-                        "generic_name": product.get("generic_name"),
-                        "substance_name": product.get("substance_name"),
-                        "interaction_text": text[:800],
-                    })
+                    examples.append(
+                        {
+                            "id": record.get("id"),
+                            "rxcui": product.get("rxcui"),
+                            "generic_name": product.get("generic_name"),
+                            "substance_name": product.get("substance_name"),
+                            "interaction_text": text[:800],
+                        }
+                    )
 
 print("Total records:", total)
 print("Records with interaction text:", with_interactions)
 print("Records with RxCUI:", with_rxcui)
 print("Records with ingredient-related identifiers:", with_ingredients)
-print("Interaction records with some identity metadata:",
-      with_interactions_and_identity)
+print(
+    "Interaction records with some identity metadata:", with_interactions_and_identity
+)
 
 if text_lengths:
-    print("Average interaction text length:",
-          round(sum(text_lengths) / len(text_lengths)))
+    print(
+        "Average interaction text length:", round(sum(text_lengths) / len(text_lengths))
+    )
     print("Shortest interaction text:", min(text_lengths))
     print("Longest interaction text:", max(text_lengths))
 

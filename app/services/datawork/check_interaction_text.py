@@ -1,4 +1,3 @@
-
 import ijson
 
 try:
@@ -40,10 +39,12 @@ for path in find_openfda_files():
             if not identity:
                 missing_identity += 1
                 if len(examples) < 5:
-                    examples.append({
-                        "id": record.get("id"),
-                        "text": text[:300],
-                    })
+                    examples.append(
+                        {
+                            "id": record.get("id"),
+                            "text": text[:300],
+                        }
+                    )
 
 print("Records with truthy interaction fields:", total)
 print("Empty strings:", empty)

@@ -1,8 +1,7 @@
-
 import csv
 import json
-from pathlib import Path
 from collections import Counter
+from pathlib import Path
 
 # Project root: Medguard-ai/
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -31,18 +30,10 @@ def load_rxnorm():
     unique_concepts = set()
     unique_names = set()
 
-    with open(
-        INPUT_FILE,
-        "r",
-        encoding="utf-8",
-        errors="replace",
-        newline=""
-    ) as source, open(
-        OUTPUT_JSONL,
-        "w",
-        encoding="utf-8"
-    ) as output:
-
+    with (
+        open(INPUT_FILE, encoding="utf-8", errors="replace", newline="") as source,
+        open(OUTPUT_JSONL, "w", encoding="utf-8") as output,
+    ):
         reader = csv.reader(source, delimiter="|")
 
         for row in reader:
@@ -63,12 +54,7 @@ def load_rxnorm():
             suppress = row[16].strip()
 
             # Keep English, non-suppressed terms with identifiers.
-            if (
-                language != "ENG"
-                or suppress == "Y"
-                or not rxcui
-                or not term
-            ):
+            if language != "ENG" or suppress == "Y" or not rxcui or not term:
                 skipped_rows += 1
                 continue
 
@@ -78,12 +64,10 @@ def load_rxnorm():
                 "term_type": term_type,
                 "source": source_vocab,
                 "term_status": term_status,
-                "is_preferred": preferred == "Y"
+                "is_preferred": preferred == "Y",
             }
 
-            output.write(
-                json.dumps(record, ensure_ascii=False) + "\n"
-            )
+            output.write(json.dumps(record, ensure_ascii=False) + "\n")
 
             accepted_rows += 1
             unique_concepts.add(rxcui)
@@ -98,7 +82,7 @@ def load_rxnorm():
         "skipped_rows": skipped_rows,
         "unique_rxcui_count": len(unique_concepts),
         "unique_name_count": len(unique_names),
-        "term_type_counts": dict(tty_counts)
+        "term_type_counts": dict(tty_counts),
     }
 
     with open(OUTPUT_REPORT, "w", encoding="utf-8") as file:

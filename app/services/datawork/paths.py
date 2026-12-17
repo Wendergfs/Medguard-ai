@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-
 DATAWORK_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = DATAWORK_DIR.parents[2]
 

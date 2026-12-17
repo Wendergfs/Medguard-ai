@@ -4,7 +4,8 @@ from typing import TypedDict
 
 from sqlalchemy.orm import Session
 
-from app.services.retrieval.evidence_retriever import search_evidence
+from app.services.agentic.tools import call_tool
+from app.services.retrieval.evidence_search import search_with_source
 
 
 class EvidenceWorkflowState(TypedDict):
@@ -17,15 +18,16 @@ class EvidenceWorkflowState(TypedDict):
     retry_count: int
     evidence_result: dict
     route: str
+    tool_results: dict
     report: dict
 
 
-def build_evidence_workflow(session: Session):
-    """Build a bounded retrieval, verification, and abstention workflow."""
+def build_evidence_workflow(session: Session | None):
+    """Build a bounded retrieval, tool-use, verification and RAG workflow."""
     from langgraph.graph import END, START, StateGraph
 
     def retrieve_node(state: EvidenceWorkflowState) -> dict:
-        result = search_evidence(
+        result = search_with_source(
             session=session,
             medications=state["medications"],
             query=state["active_query"],
@@ -35,6 +37,20 @@ def build_evidence_workflow(session: Session):
         return {
             "evidence_result": result,
             "retrieval_attempts": state["retrieval_attempts"] + 1,
+        }
+
+    def use_tools_node(state: EvidenceWorkflowState) -> dict:
+        """Agent tool-calling stage: terminology and coverage tools."""
+        result = state["evidence_result"]
+        return {
+            "tool_results": {
+                "coverage_summary": call_tool(
+                    "coverage_summary", {"evidence_result": result}, session
+                ),
+                "citation_format": call_tool(
+                    "citation_format", {"evidence_result": result}, session
+                ),
+            }
         }
 
     def verify_node(state: EvidenceWorkflowState) -> dict:
@@ -66,7 +82,7 @@ def build_evidence_workflow(session: Session):
     def broaden_search_node(state: EvidenceWorkflowState) -> dict:
         # One bounded retry drops only the lexical query. Medication and
         # match-all filters remain in force, so the evidence scope is preserved.
-        result = search_evidence(
+        result = search_with_source(
             session=session,
             medications=state["medications"],
             query=None,
@@ -80,17 +96,21 @@ def build_evidence_workflow(session: Session):
             "evidence_result": result,
         }
 
+    def _workflow_steps(state: EvidenceWorkflowState, terminal: str) -> list[str]:
+        steps = ["retrieve", "use_tools", "verify"]
+        if state["retry_count"]:
+            steps.extend(["broaden_search", "retrieve", "use_tools", "verify"])
+        steps.append(terminal)
+        return steps
+
     def report_node(state: EvidenceWorkflowState) -> dict:
+        from app.services.rag.generator import generate_grounded_answer
+
         result = dict(state["evidence_result"])
         result["query"] = state["query"]
         result["analysis_status"] = "candidate_evidence_for_human_review"
-        verification_status = result.get(
-            "evidence_verification", {}
-        ).get("status")
-        if (
-            verification_status
-            == "potentially_conflicting_evidence_requires_review"
-        ):
+        verification_status = result.get("evidence_verification", {}).get("status")
+        if verification_status == "potentially_conflicting_evidence_requires_review":
             result["message"] = (
                 "Retrieved passages contain a possible lexical conflict. "
                 "Human review is required; this workflow does not make a "
@@ -102,22 +122,22 @@ def build_evidence_workflow(session: Session):
                 "checks. Human review is required; this workflow does not "
                 "make a patient-specific clinical conclusion."
             )
-        steps = ["retrieve", "verify"]
-        if state["retry_count"]:
-            steps.extend(["broaden_search", "retrieve", "verify"])
-        steps.append("report")
         result["workflow"] = {
-            "steps": steps,
+            "steps": _workflow_steps(state, "report"),
             "retrieval_attempts": state["retrieval_attempts"],
             "query_broadened": state["retry_count"] > 0,
+            "framework": "LangGraph",
+            "tools_called": sorted(state.get("tool_results", {}).keys()),
         }
+        result["tool_results"] = state.get("tool_results", {})
+        result["generation"] = generate_grounded_answer(
+            state["medications"], state["query"], result
+        )
         return {"report": result}
 
     def abstain_node(state: EvidenceWorkflowState) -> dict:
         result = dict(state["evidence_result"])
-        verification_status = result.get(
-            "evidence_verification", {}
-        ).get("status")
+        verification_status = result.get("evidence_verification", {}).get("status")
         if verification_status == "incomplete_medication_resolution":
             analysis_status = "incomplete_medication_resolution"
             message = (
@@ -131,18 +151,22 @@ def build_evidence_workflow(session: Session):
                 "for this request. No clinical conclusion was generated."
             )
 
+        from app.services.rag.generator import generate_grounded_answer
+
         result["query"] = state["query"]
         result["analysis_status"] = analysis_status
         result["message"] = message
-        steps = ["retrieve", "verify"]
-        if state["retry_count"]:
-            steps.extend(["broaden_search", "retrieve", "verify"])
-        steps.append("abstain")
         result["workflow"] = {
-            "steps": steps,
+            "steps": _workflow_steps(state, "abstain"),
             "retrieval_attempts": state["retrieval_attempts"],
             "query_broadened": state["retry_count"] > 0,
+            "framework": "LangGraph",
+            "tools_called": sorted(state.get("tool_results", {}).keys()),
         }
+        result["tool_results"] = state.get("tool_results", {})
+        result["generation"] = generate_grounded_answer(
+            state["medications"], state["query"], result
+        )
         return {"report": result}
 
     def route_after_verification(state: EvidenceWorkflowState) -> str:
@@ -150,12 +174,14 @@ def build_evidence_workflow(session: Session):
 
     graph = StateGraph(EvidenceWorkflowState)
     graph.add_node("retrieve", retrieve_node)
+    graph.add_node("use_tools", use_tools_node)
     graph.add_node("verify", verify_node)
     graph.add_node("broaden_search", broaden_search_node)
     graph.add_node("report", report_node)
     graph.add_node("abstain", abstain_node)
     graph.add_edge(START, "retrieve")
-    graph.add_edge("retrieve", "verify")
+    graph.add_edge("retrieve", "use_tools")
+    graph.add_edge("use_tools", "verify")
     graph.add_conditional_edges(
         "verify",
         route_after_verification,
@@ -172,7 +198,7 @@ def build_evidence_workflow(session: Session):
 
 
 def run_evidence_workflow(
-    session: Session,
+    session: Session | None,
     medications: list[str],
     query: str | None = None,
     limit: int = 10,
@@ -190,6 +216,7 @@ def run_evidence_workflow(
             "retry_count": 0,
             "evidence_result": {},
             "route": "",
+            "tool_results": {},
             "report": {},
         }
     )

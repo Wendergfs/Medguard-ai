@@ -48,5 +48,9 @@ select = [
 quote-style = "double"
 indent-style = "space"
 [tool.setuptools.packages.find]
-include = ["app", "app.*"]
+include = ["app", "app.*", "frontend", "frontend.*"]
 exclude = ["tests", "tests.*", "data", "data.*"]
+
+[tool.setuptools.package-data]
+frontend = ["index.html", "chooser.html", "user.html", "assets/*"]
+app = ["tools/migrations/*.sql"]

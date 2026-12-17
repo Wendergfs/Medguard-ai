@@ -1,4 +1,3 @@
-
 import csv
 import json
 from pathlib import Path
@@ -47,16 +46,18 @@ def main():
             unidentified_count += 1
 
             if len(sample) < SAMPLE_SIZE:
-                sample.append({
-                    "source_record_id": record.get("source_record_id", ""),
-                    "effective_time": record.get("effective_time", ""),
-                    "matched_class_terms": "; ".join(
-                        record.get("matched_class_terms", [])
-                    ),
-                    "source_text": record.get("source_text", ""),
-                    "manual_category": "",
-                    "review_notes": "",
-                })
+                sample.append(
+                    {
+                        "source_record_id": record.get("source_record_id", ""),
+                        "effective_time": record.get("effective_time", ""),
+                        "matched_class_terms": "; ".join(
+                            record.get("matched_class_terms", [])
+                        ),
+                        "source_text": record.get("source_text", ""),
+                        "manual_category": "",
+                        "review_notes": "",
+                    }
+                )
 
     columns = [
         "source_record_id",
@@ -67,9 +68,7 @@ def main():
         "review_notes",
     ]
 
-    with OUTPUT_FILE.open(
-        "w", newline="", encoding="utf-8-sig"
-    ) as output:
+    with OUTPUT_FILE.open("w", newline="", encoding="utf-8-sig") as output:
         writer = csv.DictWriter(output, fieldnames=columns)
         writer.writeheader()
         writer.writerows(sample)

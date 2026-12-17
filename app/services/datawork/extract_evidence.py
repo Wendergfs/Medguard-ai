@@ -1,4 +1,3 @@
-
 import json
 
 import ijson
@@ -50,9 +49,7 @@ with OUTPUT.open("w", encoding="utf-8") as out:
                         evidence[field] = value
 
                 if any(evidence.get(field) for field in FIELDS):
-                    out.write(
-                        json.dumps(evidence, ensure_ascii=False) + "\n"
-                    )
+                    out.write(json.dumps(evidence, ensure_ascii=False) + "\n")
                     written += 1
 
         print(f"Records scanned: {total:,}")

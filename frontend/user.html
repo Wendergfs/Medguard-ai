@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ask MedGuard AI about medication label information">
+  <title>Ask MedGuard AI</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/user.js"></script>
+</head>
+<body class="user-page">
+  <header class="user-header">
+    <a class="brand" href="/home" aria-label="MedGuard AI home">
+      <span class="brand-mark" aria-hidden="true">M<span></span></span>
+      <span>MedGuard <b>AI</b><small>Medication information</small></span>
+    </a>
+    <a class="quiet-link" href="/workspace">Research workspace ↗</a>
+  </header>
+
+  <main class="user-main">
+    <section class="hero">
+      <h1>What would you like to know?</h1>
+      <p>Enter the medications and your question. MedGuard looks for matching FDA label passages and shows you what the sources say, with links.</p>
+      <div class="examples" aria-label="Example questions">
+        <button type="button" class="example" data-medications="warfarin, ibuprofen" data-query="bleeding risk">Warfarin + ibuprofen: bleeding risk</button>
+        <button type="button" class="example" data-medications="finerenone" data-query="CYP3A4 inhibitors">Finerenone: CYP3A4 inhibitors</button>
+        <button type="button" class="example" data-medications="warfarin" data-query="INR monitoring">Warfarin: INR monitoring</button>
+      </div>
+    </section>
+
+    <section class="card ask-card">
+      <form id="user-form">
+        <label for="user-medications">Medication names <small>(separate with commas)</small></label>
+        <input id="user-medications" value="warfarin, ibuprofen" required maxlength="250" placeholder="e.g. warfarin, ibuprofen">
+        <label for="user-query">Your question <small>(optional)</small></label>
+        <input id="user-query" value="bleeding risk" maxlength="300" placeholder="e.g. bleeding risk">
+        <button type="submit" id="user-submit">Search the label sources</button>
+      </form>
+    </section>
+
+    <div id="user-feedback" aria-live="polite" role="status" hidden></div>
+    <div id="user-result" hidden>
+      <section class="card answer-card">
+        <div class="answer-heading"><h2>What the sources say</h2><span id="user-badge"></span></div>
+        <div id="user-answer" class="answer"></div>
+        <p id="user-note" class="muted"></p>
+      </section>
+      <section class="card">
+        <h2>Source passages</h2>
+        <p id="user-source-intro" class="muted"></p>
+        <div id="user-sources"></div>
+      </section>
+    </div>
+
+    <footer class="user-footer">
+      Research use only. Answers come from label text and need human review. No medical advice, dosage guidance or patient-specific recommendations.
+    </footer>
+  </main>
+</body>
+</html>

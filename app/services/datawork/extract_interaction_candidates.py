@@ -1,4 +1,3 @@
-
 import json
 import re
 
@@ -23,8 +22,7 @@ CLASS_PATTERNS = {
 }
 
 compiled = {
-    name: re.compile(pattern, re.IGNORECASE)
-    for name, pattern in CLASS_PATTERNS.items()
+    name: re.compile(pattern, re.IGNORECASE) for name, pattern in CLASS_PATTERNS.items()
 }
 
 records_scanned = 0
@@ -51,8 +49,7 @@ with OUTPUT.open("w", encoding="utf-8") as out:
                 product = record.get("openfda") or {}
 
                 matches = [
-                    name for name, pattern in compiled.items()
-                    if pattern.search(text)
+                    name for name, pattern in compiled.items() if pattern.search(text)
                 ]
 
                 candidate = {

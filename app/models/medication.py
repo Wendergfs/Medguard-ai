@@ -1,5 +1,5 @@
-
 from sqlalchemy import Column, String, Text
+
 from app.core.database import Base
 
 

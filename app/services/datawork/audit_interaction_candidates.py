@@ -1,4 +1,3 @@
-
 import json
 from collections import Counter
 from pathlib import Path
@@ -40,7 +39,7 @@ def main():
     malformed_lines = 0
 
     with INPUT_FILE.open("r", encoding="utf-8") as file:
-        for line_number, line in enumerate(file, start=1):
+        for _line_number, line in enumerate(file, start=1):
             if not line.strip():
                 continue
 
@@ -116,9 +115,7 @@ def main():
                 counts["empty_source_text"] += 1
 
             if counts["total_candidates"] % 10000 == 0:
-                print(
-                    f"Processed {counts['total_candidates']:,} candidates..."
-                )
+                print(f"Processed {counts['total_candidates']:,} candidates...")
 
     total = counts["total_candidates"]
 
@@ -133,34 +130,34 @@ def main():
             "with_generic_name": counts["with_generic_name"],
             "with_substance_name": counts["with_substance_name"],
             "with_brand_name": counts["with_brand_name"],
-            "with_any_structured_identity":
-                counts["with_any_structured_identity"],
-            "with_no_structured_identity":
-                counts["with_no_structured_identity"],
+            "with_any_structured_identity": counts["with_any_structured_identity"],
+            "with_no_structured_identity": counts["with_no_structured_identity"],
         },
         "mutually_exclusive_identity_categories": {
             "rxcui_present": counts["category_rxcui_present"],
-            "generic_or_substance_without_rxcui":
-                counts["category_generic_or_substance_no_rxcui"],
+            "generic_or_substance_without_rxcui": counts[
+                "category_generic_or_substance_no_rxcui"
+            ],
             "brand_only": counts["category_brand_only"],
-            "no_structured_identity":
-                counts["category_no_structured_identity"],
+            "no_structured_identity": counts["category_no_structured_identity"],
         },
         "text_and_class_diagnostics": {
-            "with_matched_class_terms":
-                counts["with_matched_class_terms"],
+            "with_matched_class_terms": counts["with_matched_class_terms"],
             "empty_source_text": counts["empty_source_text"],
             "total_source_text_characters": total_text_chars,
-            "average_source_text_characters":
-                round(total_text_chars / total, 2) if total else 0,
+            "average_source_text_characters": round(total_text_chars / total, 2)
+            if total
+            else 0,
             "shortest_source_text_characters": shortest_text,
             "longest_source_text_characters": longest_text,
             "matched_class_term_counts": dict(class_counts),
         },
         "notes": [
             "Identity field counts overlap; a record can have multiple fields.",
-            "Mutually exclusive categories prioritize RxCUI, then generic/substance, then brand.",
-            "Matched class terms only reflect the limited patterns in the extraction script.",
+            "Mutually exclusive categories prioritize RxCUI, then "
+            "generic/substance, then brand.",
+            "Matched class terms only reflect the limited patterns in the "
+            "extraction script.",
             "This audit measures metadata coverage, not verified drug interactions.",
         ],
     }

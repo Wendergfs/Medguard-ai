@@ -1,12 +1,12 @@
-
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Column,
-    JSON,
     String,
     Text,
     UniqueConstraint,
 )
+
 from app.core.database import Base
 
 
@@ -20,17 +20,12 @@ class EvidencePassage(Base):
     version = Column(Text)
 
     source_text = Column(Text, nullable=False)
-    extraction_status = Column(
-        String(30),
-        default="unreviewed"
-    )
+    extraction_status = Column(String(30), default="unreviewed")
 
     source_metadata = Column(JSON)
 
     __table_args__ = (
         UniqueConstraint(
-            "source_record_id",
-            "effective_time",
-            name="uq_evidence_source_version"
+            "source_record_id", "effective_time", name="uq_evidence_source_version"
         ),
     )

@@ -1,4 +1,3 @@
-
 import re
 from collections import Counter
 
@@ -31,9 +30,11 @@ for path in find_openfda_files():
             if not interaction:
                 continue
 
-            text = " ".join(interaction) if isinstance(
-                interaction, list
-            ) else str(interaction)
+            text = (
+                " ".join(interaction)
+                if isinstance(interaction, list)
+                else str(interaction)
+            )
 
             if not text.strip():
                 continue
@@ -56,11 +57,13 @@ for path in find_openfda_files():
                 if pattern.search(text):
                     counts[label] += 1
                     if len(examples[label]) < 5:
-                        examples[label].append({
-                            "record_id": record.get("id"),
-                            "matched_text": pattern.findall(text)[:5],
-                            "passage": text[:500],
-                        })
+                        examples[label].append(
+                            {
+                                "record_id": record.get("id"),
+                                "matched_text": pattern.findall(text)[:5],
+                                "passage": text[:500],
+                            }
+                        )
 
 print("Counts:", dict(counts))
 for label, items in examples.items():

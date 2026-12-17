@@ -1,71 +1,103 @@
 # MedGuard AI
 
-MedGuard AI is an early-stage project for evidence-grounded medication safety research and drug interaction analysis. The repository contains a basic FastAPI service and an offline data pipeline that extracts FDA label passages, matches medication terms with RxNorm, and prepares records for PostgreSQL.
+MedGuard AI is an academic, evidence-grounded medication research prototype. It combines hybrid FDA-label retrieval, a LangGraph agentic workflow, grounded RAG answers with citations, an MCP-compatible tool server, reproducible retrieval/generation benchmarks, and a responsive web workspace in one FastAPI application.
 
-> **Current scope:** the API supports exact RxNorm term resolution, hybrid PostgreSQL/Qdrant retrieval of FDA drug-interaction label passages, and a limited rule-based evidence coverage check. It does not verify clinical conclusions or analyze patient-specific interactions. The offline pipeline produces candidates that require review.
+> **Scope:** research prototype, not a medical device. The system retrieves and cites source passages; it does not verify clinical conclusions, provide dosage guidance, or support patient-specific decisions. Human review is always required.
+
+## Professor requirements → implementation
+
+| Mandatory feature | Where it lives |
+| --- | --- |
+| **Document management** (RAG, metadata, citation, documentation) | `app/services/rag/generator.py`, `app/models/evidence.py`, `app/services/retrieval/`, `docs/` — chunked FDA passages with source metadata, hybrid lexical/vector retrieval, numbered `[n]` citations resolving to source URLs, and architecture/feature docs. |
+| **Tool calling / MCP** | `app/services/agentic/tools.py`, `app/mcp/server.py`, `app/api/mcp.py` — four callable tools used by the agent, exposed as MCP JSON-RPC (`initialize`, `tools/list`, `tools/call`, `ping`) at `POST /mcp`. |
+| **Framework usage** (LangChain / LangGraph) | `app/services/agentic/evidence_workflow.py` — LangGraph state graph with retrieve → use tools → verify → (bounded retry) → report/abstain → generate. |
+| **Benchmarking** (retrieval + generation) | `app/services/evaluation/`, `evals/` — Hit@10, Recall@10, Precision@10, MRR, nDCG@10; citation precision/recall, groundedness, answer relevance, abstention accuracy. |
+| **Web interface** | `frontend/` — dependency-free responsive HTML/CSS/JS workspace served at `http://127.0.0.1:8000/workspace`. |
+
+See [docs/FEATURES.md](docs/FEATURES.md) for the detailed mapping and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design notes.
+
+## Quick start (no database, no API key)
+
+Python 3.12 is required. The bundled synthetic fixture in `data/demo/evidence.json` makes the entire stack work offline.
+
+```powershell
+py -3.12 --version
+uv sync --extra dev
+uv run uvicorn app.main:app --reload
+```
+
+Open the entry page at <http://127.0.0.1:8000/home> and choose one of two views:
+
+- **Ask MedGuard (user app):** <http://127.0.0.1:8000/app> — a minimal interface with a question box, a grounded answer with clickable `[n]` citations and the source passages.
+- **Research workspace:** <http://127.0.0.1:8000/workspace> — the technical control panel with raw evidence search, tools/MCP, runtime status and benchmarks.
+
+Other URLs: **API docs** <http://127.0.0.1:8000/docs> · **Health** <http://127.0.0.1:8000/health>.
+
+For a quick check, enter `warfarin, ibuprofen` and `bleeding risk` in the user app. In the workspace, **Benchmarks → Run all** reproduces the reported metrics.
+
+`MEDGUARD_DATA_SOURCE` controls the source: `auto` (default: PostgreSQL if reachable, otherwise demo), `demo`, or `database`. Generation uses a deterministic extractive fallback unless an OpenAI-compatible endpoint is configured.
+
+### Optional LLM generation
+
+```text
+MEDGUARD_LLM_BASE_URL=https://api.openai.com/v1
+MEDGUARD_LLM_API_KEY=<your key>
+MEDGUARD_LLM_MODEL=gpt-4o-mini
+```
+
+With these set, answers are produced by the model under a strictly grounded prompt; the same citation validation and fallback apply. Without them, answers are extracted verbatim from retrieved passages with inline citations.
 
 ## Project structure
 
 ```text
 Medguard-ai/
 ├── app/
-│   ├── main.py                     # FastAPI application and current endpoints
-│   ├── api/                        # FastAPI routes including evidence search
-│   ├── core/                       # Database engine and session setup
-│   ├── models/                     # SQLAlchemy medication and evidence models
+│   ├── main.py                      # FastAPI app, security headers, workspace serving
+│   ├── api/                         # evidence, analysis, rag, mcp, system routes
+│   ├── core/                        # database, data-source selection, settings
+│   ├── models/                      # SQLAlchemy medication and evidence models
 │   ├── services/
-│   │   ├── agentic/                # LangGraph workflow and workflow evaluator
-│   │   ├── retrieval/              # Evidence search, verifier, and evaluator
-│   │   └── datawork/               # Standalone label exploration and audit scripts
-│   │       ├── audit_evidence_quality.py
-│   │       ├── audit_interaction_candidates.py
-│   │       ├── audit_interactions.py
-│   │       ├── audit_labels.py
-│   │       ├── check_interaction_text.py
-│   │       ├── extract_evidence.py
-│   │       ├── extract_interaction_candidates.py
-│   │       ├── inspect_missing_identity.py
-│   │       ├── inspect_unidentified_candidates.py
-│   │       └── unidentified_candidates_sample.csv
-│   └── tools/                      # Small database and JSONL utilities
-├── tests/
-│   └── test_health.py              # Tests for root, health, and OpenAPI endpoints
-├── .env.example                    # Example development environment values
-├── .dockerignore
-├── .gitignore
-├── compose.yaml                    # Local Docker Compose API service
-├── Dockerfile                      # Python 3.12 container image
-├── pyproject.toml                  # Package metadata, dependencies, pytest/Ruff config
-├── uv.lock                         # Locked Python dependency versions
+│   │   ├── agentic/                 # LangGraph workflow and tool registry
+│   │   ├── rag/                     # grounded answer generation
+│   │   ├── retrieval/               # hybrid search, verifier, vector indexing, eval
+│   │   ├── evaluation/              # retrieval + generation benchmark
+│   │   ├── terminology/             # RxNorm dictionary and matching
+│   │   └── datawork/                # standalone FDA label audit/extract scripts
+│   ├── mcp/                         # MCP-compatible JSON-RPC tool server
+│   └── tools/                       # table creation, migrations, JSONL utilities
+├── frontend/                        # web workspace (HTML, CSS, JS)
+├── docs/                            # architecture and requirement mapping
+├── data/
+│   ├── demo/evidence.json           # synthetic offline demonstration passages
+│   ├── raw/openfda/                 # local FDA label exports (gitignored)
+│   └── processed/                   # generated RxNorm/match outputs (gitignored)
+├── evals/                           # retrieval + generation case sets
+├── tests/                           # health and workspace integration tests
+├── compose.yaml                     # API + Qdrant services
+├── Dockerfile
+├── pyproject.toml / uv.lock
 └── README.md
 ```
 
-The API entry point is `app/main.py`. Its evidence-search route uses the PostgreSQL medication, mention, and evidence tables populated by the offline data pipeline.
-
-## What is implemented
-
-### FastAPI service
-
-The application is defined in `app/main.py` and currently exposes:
+## API
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/` | Returns the service name, version, and running status. |
-| `GET` | `/health` | Returns a basic process health response. |
-| `POST` | `/evidence/search` | Resolves exact RxNorm terms and retrieves linked FDA passages using lexical/vector hybrid search when Qdrant is indexed. |
-| `POST` | `/analysis/run` | Runs retrieval, verifier routing, one bounded query-broadening retry, and report/abstention through LangGraph. |
-| `GET` | `/docs` | Interactive Swagger UI generated by FastAPI. |
-| `GET` | `/openapi.json` | Generated OpenAPI schema. |
+| `GET` | `/` / `/health` / `/ready` | Service information and readiness. |
+| `GET` | `/home` | Entry page to choose the user app or the research workspace. |
+| `GET` | `/app` | Minimal end-user interface for questions and cited answers. |
+| `GET` | `/workspace` | Full research workspace (tools, MCP, benchmarks, status). |
+| `POST` | `/evidence/search` | Hybrid lexical/vector passage retrieval with metadata and verification. |
+| `POST` | `/analysis/run` | Full LangGraph workflow (retrieve, tools, verify, report/abstain, generate). |
+| `POST` | `/rag/query` | Retrieval + tool calls + grounded answer with `[n]` citations. |
+| `GET` | `/rag/tools` | Tool catalogue. |
+| `POST` | `/rag/tools/call` | Invoke a registered tool directly. |
+| `POST` | `/mcp` | MCP-compatible JSON-RPC tool server. |
+| `GET` | `/mcp/tools` | Human-readable MCP tool catalogue. |
+| `GET` | `/api/status` | Runtime configuration summary. |
+| `POST` | `/api/benchmark` | Run `retrieval`, `generation` or `all`. |
 
-The evidence search uses exact case-insensitive RxNorm term matching. With a query and an indexed Qdrant collection, it combines PostgreSQL full-text and Qdrant semantic rankings with reciprocal rank fusion. If Qdrant is not configured, unavailable, or not indexed, the endpoint reports that status and falls back to PostgreSQL lexical retrieval. Without a query it returns the most recent linked passages. `match_all_medications` can restrict results to passages linked to every resolved medication. The response includes unresolved inputs, matched RxCUIs, label IDs, effective dates, excerpts, source links, and retrieval-mode diagnostics.
-
-A rule-based verifier reports whether requested medications are present in the same source passage, whether interaction-related language appears, and whether the passage looks like direct-pair, class-level, or co-mention evidence. A lexical screen can flag potential conflict for human review. These checks only assess retrieval coverage and wording; they do not verify a clinical interaction, resolve conflicting clinical guidance, or account for patient-specific risks. Every candidate requires human review. The service searches only imported drug-interaction passages and does not cover other label sections yet.
-
-Qdrant indexing uses local FastEmbed with `BAAI/bge-small-en-v1.5` (384 dimensions). The indexing command splits long passages into overlapping chunks and stores their RxCUIs in payloads for medication-aware vector filters. No embedding API key is needed; the model is downloaded the first time it runs. The vector collection is derived data and can be rebuilt from PostgreSQL.
-
-The LangGraph `/analysis/run` workflow stores request and retrieval state, routes unresolved or insufficient cases to abstention, and retries once without the free-text query when that query returns no passages. It preserves the medication and match-all filters on retry. It is a deterministic workflow with no LLM-generated conclusions or external API calls yet.
-
-Example request:
+Example `/rag/query` body:
 
 ```json
 {
@@ -76,114 +108,53 @@ Example request:
 }
 ```
 
-### Evaluate evidence retrieval
+## How retrieval and generation work
 
-With the API running and connected to the imported PostgreSQL database, run this small retrieval evaluation from the repository root:
+Evidence passages are FDA drug-label interaction text with metadata (`source_record_id`, `effective_time`, `version`, brand/generic names, class terms, `extraction_status`). Exact RxNorm term resolution links medications to passages. When Qdrant is indexed, PostgreSQL full-text rankings and FastEmbed (`BAAI/bge-small-en-v1.5`, 384 dimensions) semantic rankings are fused with reciprocal-rank fusion; otherwise lexical retrieval is used. The vector collection is derived data and can be rebuilt from PostgreSQL.
+
+The verifier reports medication coverage, interaction language, direct-pair/class-level/co-mention scope, source traceability and a lexical conflict flag. It never asserts a clinical conclusion. The generator turns retrieved passages into a short answer where every factual sentence ends in a citation marker; markers are validated against the citation list, and insufficient or unresolved cases abstain.
+
+The LangGraph workflow is deterministic about routing and tool selection. It performs one bounded query-broadening retry when a query returns no passages, preserving medication and match-all filters.
+
+## Benchmarking
+
+```powershell
+python -m app.services.evaluation.benchmark --suite all
+python -m app.services.evaluation.benchmark --suite retrieval --output evals/latest_benchmark.json
+```
+
+Current synthetic demo results (`5` retrieval cases, `5` generation cases):
+
+| Suite | Metrics |
+| --- | --- |
+| Retrieval | Hit@10 1.0000 · Recall@10 1.0000 · Precision@10 0.6667 · MRR 0.8333 · nDCG@10 0.8770 · status/verification/negative-control accuracy 1.0000 |
+| Generation | Abstention accuracy 1.0000 · citation precision 1.0000 · citation recall 1.0000 · groundedness 1.0000 · answer relevance 1.0000 |
+
+These are pipeline regression checks on synthetic data, **not clinical validation**. Groundedness is a deterministic lexical-support proxy; no LLM judge is used.
+
+There are also two legacy API-driven smoke evaluators:
 
 ```powershell
 python -m app.services.retrieval.evaluate_evidence_retrieval
+python -m app.services.agentic.evaluate_evidence_workflow
 ```
 
-The cases in `evals/evidence_retrieval_cases.json` check known source passages, RxNorm resolution, verifier statuses, and explicit reporting of an unrecognized medication or a query with no relevant source. Run `python -m app.services.retrieval.evaluate_evidence_retrieval --require-vector` after indexing to require Qdrant in query cases; the script reports Hit@10. The graph routing cases are in `evals/agent_workflow_cases.json`; run them with `python -m app.services.agentic.evaluate_evidence_workflow`. These are small smoke evaluations, not clinical validation sets.
+## Datawork pipeline
 
-### Data exploration scripts
-
-The scripts in `app/services/datawork/` are for inspecting openFDA Structured Product Label (SPL) JSON exports and candidate interaction text. They use simple field checks and limited text patterns; they are not a drug terminology resolver or an interaction knowledge base.
-
-| Script | What it does |
-| --- | --- |
-| `audit_labels.py` | Counts records and the presence of selected label sections in each source file. |
-| `audit_interactions.py` | Reports record ID duplication/missingness and counts records with interaction text; prints a few examples. |
-| `audit_evidence_quality.py` | Summarizes interaction-text availability, identity metadata coverage, and text lengths. |
-| `check_interaction_text.py` | Checks interaction passages for empty text and missing product identity and prints examples. |
-| `inspect_missing_identity.py` | Looks at interaction passages whose product records lack the identity fields checked by the script, with a few keyword-pattern examples. |
-| `extract_evidence.py` | Streams selected label fields into `drug_label_evidence.jsonl`, deduplicating records by label ID. |
-| `extract_interaction_candidates.py` | Writes interaction passages and available product metadata to `interaction_candidates.jsonl`; adds matches from a small, explicitly unreviewed list of class terms. |
-| `audit_interaction_candidates.py` | Reads the adjacent `interaction_candidates.jsonl` and writes `interaction_audit_report.json`, including identity and text coverage counts. |
-| `inspect_unidentified_candidates.py` | Inspects records without structured identity and prints selected named-drug or drug-class pattern matches. |
-
-`unidentified_candidates_sample.csv` is a small working sample of candidate passages. The large source exports and generated JSON/JSONL files are not part of the tracked project files; `.gitignore` excludes local `*.json` and `*.jsonl` files under `app/services/datawork/`.
-
-The terminology package loads RxNorm terms and matches them against extracted passages. SQLAlchemy models and a batch importer prepare the medication, evidence, and mention tables in PostgreSQL. The API now uses these tables for exact-name evidence retrieval.
-
-## Planned, but not implemented
-
-The remaining project goals include:
-
-- Retrieval-quality evaluation across more medications, additional label sections, and sources.
-- Analysis of potential drug interactions.
-- A medication knowledge graph using Neo4j.
-- GraphRAG over medication and evidence relationships.
-- LLM-guided tool selection and more comprehensive evidence/conflict verification.
-
-There is no patient-specific medication-analysis endpoint, knowledge graph, or LLM-guided workflow in this repository yet. PostgreSQL/Qdrant hybrid evidence retrieval and a deterministic LangGraph retrieval, verification, and abstention workflow are implemented.
-
-## Requirements and setup
-
-- Python 3.12 or compatible with the version declared in `pyproject.toml`.
-- Git.
-
-### Windows PowerShell
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-```
-
-When using `uv` or Docker, regenerate the dependency lock after dependency changes with `uv lock` before running `uv sync --locked` or rebuilding the image.
-
-The project dependencies are FastAPI, Uvicorn, HTTPX, and Pydantic Settings. Development dependencies add pytest and Ruff. `uv.lock` records the API/Docker environment. Offline data-pipeline dependencies are listed separately in `requirements-data.txt`.
-
-Install the offline data-pipeline dependencies when you plan to run those scripts:
+The scripts in `app/services/datawork/` inspect openFDA SPL JSON exports and interaction text. They are independent utilities, not part of the request path. Raw `drug-label-*.json` exports belong in `data/raw/openfda/` (the scripts also still accept files in `app/services/datawork/` or the repository root). Install `requirements-data.txt` before running them.
 
 ```powershell
 python -m pip install -r requirements-data.txt
+python app/services/datawork/audit_labels.py
+python app/services/datawork/extract_interaction_candidates.py
+python -m app.services.terminology.rxnorm_loader
+python -m app.services.terminology.medication_matcher
+python -m app.services.terminology.create_matching_review_sample
 ```
 
-## Run the API locally
-
-From the repository root, after activating the virtual environment:
-
-```powershell
-uvicorn app.main:app --reload
-```
-
-Set `DATABASE_URL` in `.env` to the PostgreSQL database containing the imported tables, then start the API. Open `http://127.0.0.1:8000/docs` and use `POST /evidence/search`, or check `http://127.0.0.1:8000/health`.
-
-### Start Qdrant and build the vector index
-
-Set these values in `.env` for the API and indexing command:
-
-```text
-QDRANT_URL=http://localhost:6333
-QDRANT_COLLECTION=medguard_evidence_bge_small_v1
-QDRANT_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
-```
-
-Start the local Qdrant service and build the collection from imported PostgreSQL evidence:
-
-```powershell
-docker compose up -d qdrant
-python -m app.services.retrieval.index_evidence_vectors
-```
-
-For a full rebuild of this configured collection, use `python -m app.services.retrieval.index_evidence_vectors --recreate`. This deletes and recreates only the configured MedGuard evidence collection. Restart the API after changing Qdrant environment variables, then run the retrieval evaluation with `--require-vector` to confirm both retrieval sources are active.
-
-## Run with Docker Compose
-
-Docker and Docker Compose are required. Set `DATABASE_URL` in `.env` first. If PostgreSQL runs directly on the host, use `host.docker.internal` as the database host from the API container instead of `localhost`. From the repository root:
-
-```powershell
-docker compose up --build
-```
-
-Compose publishes the API on port `8000` and Qdrant on port `6333`, and mounts `app/` and `tests/` into the API container for development. Qdrant data persists in the `qdrant_storage` volume. The API receives `DATABASE_URL` from `.env` and connects to the Compose Qdrant service. Regenerate `uv.lock` with `uv lock` after dependency changes before building with Docker.
+To use PostgreSQL instead of the demo fixture, set `DATABASE_URL`, create tables with `python -m app.tools.create_tables`, apply the SQL files in `app/tools/migrations/`, then run `python -m app.services.datawork.import_to_postgres`. Regenerate the vector index with `python -m app.services.retrieval.index_evidence_vectors --recreate` after starting Qdrant via `docker compose up -d qdrant`.
 
 ## Tests and code quality
-
-The existing tests in `tests/test_health.py` cover the root response, health response, and OpenAPI availability. To run the checks:
 
 ```powershell
 python -m pytest -q
@@ -191,34 +162,12 @@ python -m ruff check .
 python -m ruff format --check .
 ```
 
-## Running the datawork scripts
+All three currently pass (`11` tests). `uv.lock` is regenerated with `uv lock` and is consistent with `pyproject.toml`.
 
-These scripts are independent analysis utilities, not part of the API request path. Install the packages in `requirements-data.txt` and run them from the repository root, for example:
+## Safety and limitations
 
-```powershell
-python app/services/datawork/audit_labels.py
-```
-
-The FDA audit and extraction scripts search for `drug-label-*.json` in `app/services/datawork/`, `data/raw/openfda/`, and the repository root, independent of the current working directory. Extracted JSONL outputs are written beside the scripts, where the matcher and importer expect the interaction candidates.
-
-The interaction pipeline can be run from the repository root in this order:
-
-```powershell
-python app/services/datawork/extract_interaction_candidates.py
-python -m app.services.terminology.rxnorm_loader
-python -m app.services.terminology.medication_matcher
-python -m app.services.terminology.create_matching_review_sample
-```
-
-The review-sample command creates `matching_review_sample_v2.csv` with up to 100 matched passages, 25 unresolved medication names, and 25 passages with no extracted name. For matched rows, enter `correct`, `wrong`, `ambiguous`, or `unsure` in `review_result`. For unresolved rows, enter `resolved`, `still_unresolved`, or `unsure`; for passages with no extracted name, enter `missed_drug`, `no_missed_drug`, or `unsure`. Put the actual drug name/RxCUI in `correct_medication` when known and add context in `review_notes`.
-
-The matcher excludes reviewed non-medication terms and class phrases from the sample (`creatinine`, `glucose`, `protease`, `prothrombin`, `sodium`, `dopamine agonists`, and `warfarin-like drugs`). It permits the reviewed omega-3-acid ethyl esters substance term as a narrow exception. Names not resolvable to an RxCUI in the local RxNorm release are preserved in `unresolved_medication_mentions` instead of being assigned a guessed concept.
-
-Before importing to PostgreSQL, set `DATABASE_URL` in `.env` and create any missing tables with `python -m app.tools.create_tables`. Apply `app/tools/migrations/001_widen_evidence_passage_columns.sql` and `app/tools/migrations/002_evidence_retrieval_indexes.sql` to the same database, then run `python -m app.services.datawork.import_to_postgres`. The importer checks the evidence column widths before starting. It commits batches, so check existing row counts before retrying a failed run. After reviewing updated matcher output, use `python -m app.services.datawork.import_to_postgres --refresh-mentions` to atomically replace the derived medication-mention rows; this leaves medication and evidence rows in place.
-
-## Safety and data limitations
-
-- This repository is infrastructure and data exploration only. It does not provide medication recommendations, diagnosis, or clinical conclusions.
-- openFDA label content and extracted candidates require validation. Text pattern matches indicate possible passages to review, not confirmed drug interactions.
-- The current scripts use limited identity fields and hard-coded example terms. They do not reliably normalize brand names, ingredients, salts, or drug classes.
-- Do not use the current API or datawork outputs to make patient-care decisions.
+- Synthetic demo passages and extracted candidates are not validated drug information.
+- Citation URLs point to public FDA label records; the demo fixture's URLs are illustrative.
+- The verifier performs lexical coverage checks only; it cannot confirm interactions or resolve conflicting clinical guidance.
+- Generated answers are grounded in retrieved text but may still omit context. Always inspect the cited passages.
+- No patient information should be entered anywhere in the application.
