@@ -2,9 +2,11 @@
 
 ## Phase 1 | Intégration locale
 
-Voir [le rapport](INTEGRATION_REPORT.md). Publication soumise à accord. La Phase 2 nécessite une autorisation distincte et le sujet personnalisé reste à confirmer.
+La branche d’intégration a été publiée à be1e1ec. Voir [le rapport historique](INTEGRATION_REPORT.md). Le sujet personnalisé reste à confirmer.
 
-## Phase 2 proposée | Documents et mises à jour
+## Phase 2 | Documents et mises à jour
+
+[Résultats du corpus vérifié](DATA_QUALITY_REPORT.md). Les opérations documentaires suivantes sont disponibles. La préparation des annotations et les tests d’indexation réels restent à poursuivre.
 
 1. Définir les identifiants et la politique des versions. Examiner les collisions à date identique et les dates inconnues avant toute migration.
 2. Préparer un petit corpus openFDA réel avec pagination, conservation brute, manifeste, reprises et provenance.

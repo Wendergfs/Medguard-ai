@@ -4,6 +4,16 @@ Le sujet personnalisé reste à confirmer auprès du professeur. Le prototype fo
 
 ## A. Ingestion avec métadonnées et mises à jour
 
+État de Phase 2 sur les [échantillons réels](DATA_QUALITY_REPORT.md) et les tests PostgreSQL isolés :
+
+| ID | Décision | Preuve et périmètre |
+|---|---|---|
+| ACAD-01 | VERIFIED | Pagination smoke, trois profils, archives, extraction et persistance. Aucune prétention d’exhaustivité |
+| ACAD-02 | VERIFIED | Métadonnées nullables, provenance et offsets contrôlés par validate. Les ambiguïtés restent explicites |
+| ACAD-03 | VERIFIED pour le cycle PostgreSQL | Replay sans doublons, tests isolés de correction, historique et événements. Réindexation vectorielle effective en attente de Phase 3 |
+
+Les critères de bout en bout incluant le futur index ne sont pas clos. ACAD-04 à ACAD-14 restent ouverts et ACAD-15 partiel.
+
 - ACAD-01. Démontrer une acquisition paginée, le stockage brut, le nettoyage, la normalisation, la déduplication et le découpage par section. Conserver un manifeste reproductible et les erreurs de traitement.
 - ACAD-02. Pour chaque passage, tracer document_id, label_id, set_id, medication_name, generic_name, brand_name, rxcui, active_ingredient, section, source, source_url, effective_date, retrieval_date, document_version, chunk_id et content_hash. Expliciter les valeurs absentes.
 - ACAD-03. Rejouer un lot identique sans doublon, puis modifier un document. Vérifier la réindexation des passages affectés, la conservation de l’historique et le retrait des versions obsolètes du retrieval actif.

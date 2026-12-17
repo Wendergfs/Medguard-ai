@@ -1,5 +1,11 @@
 # MedGuard AI 4.0 — full-stack research workspace
 
+## Phase 2 | Ingestion documentaire
+
+[Commandes PowerShell et Docker](docs/DATA_INGESTION.md) · [Sources](docs/DATA_SOURCES.md) · [Schéma](docs/DATA_SCHEMA.md) · [Versioning](docs/DATA_VERSIONING.md) · [Résultats réels](docs/DATA_QUALITY_REPORT.md)
+
+Le CLI `uv run --locked python -m app.ingestion --help` est indépendant du dashboard. Il conserve les pages openFDA et les passages PostgreSQL. L’application interactive ci-dessous reste en mode recherche bibliographique. Aucun index vectoriel ni système de prescription n’est fourni.
+
 **Academic evidence-grounded medication research and reference discovery.** Single-server application with a dedicated responsive frontend, FastAPI backend, durable SQLite job queue, LangGraph orchestration, Neo4j indexing, bibliographic metadata review and exports.
 
 > **Scope:** research prototype, not a medical device or clinical decision-support system. It retrieves source metadata and identifies research topics, not confirmed drug interactions. It does not recommend medication use, dosage, substitutions, or treatment. Do not enter patient information or use results to make medical decisions.
