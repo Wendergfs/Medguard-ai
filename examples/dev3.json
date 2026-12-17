@@ -1,0 +1,134 @@
+{
+  "snapshot": "3de35c6f428457dce5fba90ee2d76cc9c4cf1cb5196ff5faa9b9c09569c47504",
+  "questions": [
+    {
+      "query": "Did cream studies include enough older adults for comparison?",
+      "medication": "acyclovir",
+      "relevant": [
+        "cb312e39e7a825e82e52178f587dbd17bc688ea7843c4708ae4009403287cc4a"
+      ]
+    },
+    {
+      "query": "Allopurinol serious dermatological reactions?",
+      "medication": null,
+      "relevant": [
+        "07ff5cdab2fb933fe09025454b1a576572cf8482eea31d65a4208217f391f721"
+      ]
+    },
+    {
+      "query": "Active pathological bleeding?",
+      "medication": " eliquis ",
+      "relevant": [
+        "1dbc642b930fa7b49fd98fbce868691c7444b73727ab6818768a6f1b214015e2"
+      ]
+    },
+    {
+      "query": "What does the atorvastatin label discuss when a patient is expecting a baby?",
+      "medication": null,
+      "relevant": [
+        "0473ff01117bcf3997e079e2cdff316fc22a017c1f69c62bedb2174586270bef"
+      ]
+    },
+    {
+      "query": "Cardiovascular thrombotic events?",
+      "medication": "celecoxib",
+      "relevant": [
+        "c930a512f0c21eeff7ebf323732e0215c809912848f2bc488deeb100b84e9bc4"
+      ]
+    },
+    {
+      "query": "Digoxin narrow therapeutic index monitoring?",
+      "medication": null,
+      "relevant": [
+        "2c7f8b959a4f96aa82b59b4b57c778e1e5ad73278532189f1f0daee264e0dd4f"
+      ]
+    },
+    {
+      "query": "Fluconazole hypersensitivity excipients?",
+      "medication": null,
+      "relevant": [
+        "4c76dbcf636d85bbe973ff6b125bb508b2fe60a799466c6c2e21d5bf4e0afb71"
+      ]
+    },
+    {
+      "query": "How is severely reduced kidney clearance below 15 described in dosing notes?",
+      "medication": "gabapentin",
+      "relevant": [
+        "8b4832264c981aa063c810261e0fe063a8ef7445221e1155cd2991d2839ac0b0"
+      ]
+    },
+    {
+      "query": "Which painkiller reports hives in people allergic to aspirin?",
+      "medication": null,
+      "relevant": [
+        "3f1790557a62ab80673be8e6066774540035759c536f52e700baff92cba4c634"
+      ]
+    },
+    {
+      "query": "What interval before breakfast does the label mention?",
+      "medication": "levothyroxine sodium",
+      "relevant": [
+        "faf7305fcbd27c1baff0292dbadaf9975c72dc1b58cdb98ae172cace8de831da"
+      ]
+    },
+    {
+      "query": "Linezolid monoamine oxidase inhibitors serotonergic agents?",
+      "medication": null,
+      "relevant": [
+        "1f9e44b2921a9953edbba601619c02fe6a25efc63553d66b410d29a14a44b17d"
+      ]
+    },
+    {
+      "query": "Lisinopril fetal toxicity?",
+      "medication": null,
+      "relevant": [
+        "d1b780fe72bfd729ba3a432aea8e2047ea9354366bc48ad833b8eeeefa88e9c6"
+      ]
+    },
+    {
+      "query": "Metformin lactic acidosis hypothermia?",
+      "medication": null,
+      "relevant": [
+        "8239768f8abd62d80fb85d1c605b37af5a606a7b60cdc8e578646ec5e1d70146"
+      ]
+    },
+    {
+      "query": "How many diabetic neuropathy trial participants were aged 65 to 74?",
+      "medication": "pregabalin",
+      "relevant": [
+        "67dc40d03a789a49c1b208683a8670e5ed58932f4dc20370e2c28b6b7ce5c6dd"
+      ]
+    },
+    {
+      "query": "Family history of MTC?",
+      "medication": "Ozempic",
+      "relevant": [
+        "cb9dd3b71474c3c5c57936646d3307dadc404c77885fad8bb9e5491a48d80d56"
+      ]
+    },
+    {
+      "query": "Simvastatin grapefruit juice myopathy?",
+      "medication": null,
+      "relevant": [
+        "35b41a25b2881f1097afc77195413c85302d943f4c847ab4b7f0a85e781f31b1"
+      ]
+    },
+    {
+      "query": "Which herbal products category appears with CYP2C9 in interactions?",
+      "medication": "WARFARIN",
+      "relevant": [
+        "1db450581fca5879a1ad6f2d9103bca715e72ec6c94030cc212ddc3836ab2145"
+      ]
+    },
+    {
+      "query": "What is the orbital period of planet Zorblaxium?",
+      "medication": null,
+      "relevant": []
+    },
+    {
+      "query": "What is the ZXQ999 lunar rover battery capacity?",
+      "medication": null,
+      "relevant": []
+    }
+  ]
+}
