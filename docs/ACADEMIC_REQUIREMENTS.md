@@ -47,3 +47,15 @@ Les critères de bout en bout incluant le futur index ne sont pas clos. ACAD-04 
 - ACAD-15. Documenter couverture, biais, ambiguïtés, limites des annotations et de la généralisation, indisponibilité des sources et absence de validation clinique.
 
 Les technologies retenues par l’équipe, dont Qdrant, Neo4j, LangChain et LangGraph, servent ces objectifs. Leur présence seule ne valide aucun critère.
+
+## Mise à jour de Phase 3
+
+Ce bilan remplace les états historiques ci-dessus pour la branche feature/hybrid-rag. Voir le [rapport et les commandes](PHASE3.md), le [jeu de développement](../examples/dev3.json) et les [résultats RRF](../examples/dev3_hybrid_rrf.json).
+
+| Exigence | Statut à la fin de la Phase 3 | Preuve et limite |
+|---|---|---|
+| 1. Ingestion et mises à jour | Vérifiée sur le périmètre testé | ACAD-01 à 03, 110 documents, rejeu sans changement, remplacement et désactivation sur corpus isolé |
+| 2. RAG, Recall et MRR | Démontré en développement | ACAD-04 à 06, réponse extractive citée, abstention, Recall@5 hybride 1,000 et MRR@10 0,824 sur 17 positifs. Évaluation indépendante attendue |
+| 3. Fine-tuning comparatif | Ouvert | BGE original figé. Aucun entraînement |
+| 4. Deux outils MCP et client | Ouvert | Aucune démonstration MCP dans cette phase |
+| 5. Au moins 50 questions et limites | Partiel | ACAD-13 à 15, 19 questions de développement exclues du test final, classements et limites publiables |
