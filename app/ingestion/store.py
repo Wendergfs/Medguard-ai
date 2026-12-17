@@ -1,6 +1,7 @@
 """Document transaction, historic snapshots and ordered indexing outbox."""
 
 import json
+from datetime import datetime
 
 from sqlalchemy import text
 
@@ -33,7 +34,7 @@ def older(d, old):
         a, b = d[k], old[k]
         if a and b and a.isdigit() and b.isdigit() and int(a) != int(b):
             return int(a) < int(b)
-    return d["retrieved"] < old["retrieved"].isoformat()
+    return datetime.fromisoformat(d["retrieved"]) < old["retrieved"]
 
 
 def persist(c, rid, d):
@@ -101,21 +102,54 @@ def persist(c, rid, d):
 
 
 def validate(root, run):
+    """Compare the current snapshot and the first stored source of each version."""
+    from app.core.util import digest
+
+    from .source import sha
+
     checked = {}
     with evidence_engine().connect() as c:
         for row, page, n in records(root, run):
             d = build(row, page, n, run["config"])
-            actual = c.execute(
-                text("""SELECT p.pid,p.body,p.checksum,p.active,v.active,
-                v.content,v.doc FROM corpus.versions v JOIN corpus.passages p USING(vid)
-                WHERE v.vid=:vid"""),
-                d,
-            ).all()
-            if {tuple(r) for r in actual if r[3] == r[4]} != {
-                (p["pid"], p["body"], p["checksum"], a, a, d["content"], d["doc"])
-                for p in d["parts"]
-                for a in [actual[0][4] if actual else True]
-            } or len(actual) != len(d["parts"]):
+            stored = (
+                c.execute(
+                    text("""SELECT * FROM corpus.versions
+                WHERE vid=:vid"""),
+                    d,
+                )
+                .mappings()
+                .one()
+            )
+            raw = (root / stored["raw_path"]).read_bytes()
+            source = json.loads(raw)["results"][stored["ordinal"]]
+            if sha(raw) != stored["raw_sha"] or digest(source) != d["content"]:
+                raise ValueError("Original source mismatch")
+            for key in (
+                "doc",
+                "label",
+                "effective",
+                "revision",
+                "content",
+                "meta",
+                "url",
+            ):
+                if stored[key] != d[key]:
+                    raise ValueError("Metadata mismatch: " + key)
+            actual = (
+                c.execute(
+                    text("""SELECT pid,section,paragraph,first_word,
+                last_word,body,checksum,active FROM corpus.passages
+                WHERE vid=:vid"""),
+                    d,
+                )
+                .mappings()
+                .all()
+            )
+            expected = {
+                part["pid"]: dict(**part, active=stored["active"])
+                for part in d["parts"]
+            }
+            if {r["pid"]: dict(r) for r in actual} != expected:
                 raise ValueError("Passage mismatch: " + d["vid"])
             checked[d["vid"]] = len(actual)
     return dict(versions=len(checked), passages=sum(checked.values()))

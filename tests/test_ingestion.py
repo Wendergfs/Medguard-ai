@@ -182,3 +182,64 @@ def test_document_transaction(monkeypatch, dated):
             row["version"] = "1"
             assert persist(c, other, build(row, PAGE, 0, CFG)) == ("SUPERSEDED", 0)
     engine.dispose()
+
+
+def test_medguide_preserves_source_field():
+    guide = build({"id": "test", "spl_medguide": ["Synthetic guide"]}, PAGE, 0, CFG)
+    assert guide["parts"][0]["section"] == "spl_medguide"
+    assert synthetic(spl_medguide=["Other"])["parts"][0]["section"] == "warnings"
+
+
+def test_pipeline_recovery(tmp_path, monkeypatch):
+    from app.ingestion import pipeline
+    from app.ingestion.store import validate
+
+    url = os.getenv("MEDGUARD_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Requires disposable PostgreSQL")
+    monkeypatch.setenv("DATABASE_URL", url)
+    engine = evidence_engine()
+    migrate(engine)
+    rid = uuid4().hex
+    run = dict(
+        id=rid,
+        config={**CFG, "timeout": 1},
+        pages=[],
+        complete=False,
+        failures=[],
+        normalization={},
+        corpus_version="synthetic",
+    )
+    first = dict(id=rid, warnings=["Synthetic only"])
+    rows = [first, first, dict(id=rid + "-next", warnings=["Next synthetic"])]
+    with client(
+        lambda req: httpx.Response(
+            200, json={"results": [rows[int(req.url.params["skip"])]]}
+        )
+    ) as http:
+        collect(tmp_path, run, http)
+
+    def interrupt(c, r, d):
+        if d["label"] != rid:
+            raise KeyboardInterrupt
+        return persist(c, r, d)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(pipeline, "persist", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            pipeline.process(tmp_path, run)
+    pipeline.process(tmp_path, run)
+    assert run["counts"]["NEW"] == 2
+    assert run["counts"]["duplicate_records"] == 1
+    assert validate(tmp_path, run) == {"versions": 2, "passages": 2}
+    with engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE corpus.passages SET first_word=1 WHERE vid IN "
+                "(SELECT vid FROM corpus.versions WHERE rid=:r)"
+            ),
+            dict(r=rid),
+        )
+    with pytest.raises(ValueError, match="Passage mismatch"):
+        validate(tmp_path, run)
+    engine.dispose()

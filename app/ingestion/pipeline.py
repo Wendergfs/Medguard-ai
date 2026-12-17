@@ -33,17 +33,26 @@ def process(root, run):
     sections = Counter()
     docs = Counter()
     seen = set()
+    passage_hashes = set()
+    first_seen = set()
+    counts["repeated_texts"] = 0
+    counts["inserted_passages"] = 0
     lengths = []
     http = PublicHTTP(timeout=run["config"]["timeout"])
     rx = RxNormService(http)
     cache = run["normalization"]
+    if run.get("errors"):
+        run.setdefault("previous_errors", []).extend(run["errors"])
     run["errors"] = []
+    run["covered_names"] = sorted({p["name"] for p in run["pages"] if p["count"]})
+    run["api_failures"] = len(run["failures"])
     register(engine, run)
     try:
         for row, page, n in records(root, run):
             try:
                 doc = build(row, page, n, run["config"])
                 if doc["vid"] in seen:
+                    first_seen.add(page["name"])
                     counts["duplicate_records"] += 1
                     continue
                 meta = doc["meta"]
@@ -61,11 +70,19 @@ def process(root, run):
             except Exception as exc:
                 location = page["path"] + "#" + str(n)
                 reason = type(exc).__name__
+                if type(exc) is ValueError and str(exc) in (
+                    "No usable sections",
+                    "Invalid section type",
+                ):
+                    reason = str(exc)
                 error(engine, run["id"], location, reason)
                 run["errors"].append(dict(location=location, reason=reason))
                 counts["FAILED"] += 1
                 continue
+            first_seen.add(page["name"])
             seen.add(doc["vid"])
+            if state in ("NEW", "UPDATED"):
+                counts["inserted_passages"] += len(doc["parts"])
             counts[state] += 1
             counts["retired"] += retired
             counts["duplicate_passages"] += doc["duplicates"]
@@ -77,6 +94,8 @@ def process(root, run):
             for p in doc["parts"]:
                 docs[doc["doc"]] += 1
                 sections[p["section"]] += 1
+                counts["repeated_texts"] += int(p["checksum"] in passage_hashes)
+                passage_hashes.add(p["checksum"])
                 lengths.append(p["last_word"] - p["first_word"])
     finally:
         http.close()
@@ -85,6 +104,7 @@ def process(root, run):
         status="FAILED" if counts["FAILED"] else "processed",
         counts=dict(counts),
         accepted=len(seen),
+        accepted_names=sorted(first_seen),
         logical_documents=len(docs),
         by_document=dict(docs),
         sections=dict(sections),

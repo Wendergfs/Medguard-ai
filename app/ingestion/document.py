@@ -78,7 +78,13 @@ def build(row, page, n, cfg):
     vid = digest([doc, content, "words-v1", cfg["size"], cfg["overlap"]])
     parts = []
     duplicates = 0
-    for section in SECTIONS:
+    # Some FDA labels expose a medication guide only. Keep its true field name.
+    fields = (
+        SECTIONS
+        if any(strings(row.get(k)) for k in SECTIONS)
+        else [*SECTIONS, "spl_medguide"]
+    )
+    for section in fields:
         raw = row.get(section)
         seen = set()
         for pos, paragraph in enumerate(raw if isinstance(raw, list) else [raw]):

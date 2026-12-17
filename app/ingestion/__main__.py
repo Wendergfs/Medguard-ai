@@ -34,7 +34,7 @@ def main():
 
         migrate(evidence_engine())
         return
-    names = a.names or NAMES[: PROFILES[a.profile]]
+    names = list(dict.fromkeys(a.names or NAMES[: PROFILES[a.profile]]))
     if not all(re.fullmatch(r"[a-zA-Z0-9 .'-]{1,100}", n) and n.strip() for n in names):
         parser.error("Invalid medication name")
     if not (
@@ -96,6 +96,7 @@ def main():
     if a.action in ("process", "replay") and not run["complete"]:
         parser.error("Incomplete collection")
     run.pop("failure_type", None)
+    run["status"] = "running"
     print(rid, flush=True)
     save(path, run)
     try:
@@ -111,13 +112,15 @@ def main():
             process(a.root, run)
         else:
             run["status"] = "collected"
-    except Exception as exc:
+    except BaseException as exc:
         run["status"] = "FAILED"
         run["failure_type"] = type(exc).__name__
         raise
     finally:
         run["finished"] = utc_now()
         run["fetched"] = sum(p["count"] for p in run["pages"])
+        run["covered_names"] = sorted({p["name"] for p in run["pages"] if p["count"]})
+        run["api_failures"] = len(run["failures"])
         save(path, run)
         save(report, run)
         print(run["status"], run["fetched"], report)
