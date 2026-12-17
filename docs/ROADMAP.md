@@ -14,6 +14,10 @@ La branche d’intégration a été publiée à be1e1ec. Voir [le rapport histor
 4. Tester import initial, réexécution, correction, suppression logique et reprise après erreur. Vérifier les versions actives et l’historique dans PostgreSQL.
 5. Définir le contrat de réindexation et commencer la revue des annotations sur le corpus stabilisé. La preuve de réindexation vectorielle dépend de la phase RAG.
 
+## Phase 2.5 | Recherche lexicale
+
+[Reprise ciblée de Rayen et contrôles](RAYEN_INTEGRATION.md). Phase 3 soumise à approbation. Figer les passages de référence, vérifier le tokenizer BGE, consommer les événements dans une collection isolée, contrôler le filtrage actif et comparer dense, FTS puis RRF sur les mêmes annotations. Vérifier le support des citations avant toute réponse. Les métriques implémentées attendent encore un benchmark indépendant.
+
 ## Priorités suivantes
 
 | Ordre | Livraison | Preuve de sortie |

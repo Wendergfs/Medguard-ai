@@ -20,6 +20,8 @@ Les critères de bout en bout incluant le futur index ne sont pas clos. ACAD-04 
 
 ## B. RAG et évaluation du retrieval
 
+[Phase 2.5](RAYEN_INTEGRATION.md) : ACAD-04 PARTIAL (FTS vérifié, aucune génération), ACAD-05 et 06 PARTIAL (calculs testés, aucune mesure held-out), ACAD-07 à 14 MISSING dans cette branche et ACAD-15 PARTIAL. Les neuf contrôles réels et les fixtures synthétiques ne comptent pas pour les 50 questions. ACAD-01 à 03 inchangés.
+
 - ACAD-04. Montrer une question, les passages classés, leurs scores et sources, puis une réponse dont les affirmations renvoient aux passages ou une abstention motivée.
 - ACAD-05. Pour k dans {1,3,5,10}, calculer Recall@k = |R ∩ top-k| / |R| sur des identifiants stables et dédupliqués. R désigne les passages pertinents annotés. Calculer la moyenne par question répondable. Séparer les résultats documentaires et ceux par passage.
 - ACAD-06. Calculer MRR comme moyenne de 1/rang du premier pertinent, avec zéro en cas d’échec. Indiquer la profondeur, y compris MRR@k en cas de troncature. Tester les doublons, les échecs et les pertinences multiples.
