@@ -1,0 +1,62 @@
+[
+  {
+    "name": "warfarin_ibuprofen_cited_answer",
+    "request": {
+      "medications": ["warfarin", "ibuprofen"],
+      "query": "bleeding risk",
+      "match_all_medications": true,
+      "limit": 10
+    },
+    "expected_citation_source_ids": ["42473c39-b5b9-429c-a21f-8c63cbb65310"],
+    "expected_phrases": ["bleeding", "monitor"],
+    "should_abstain": false
+  },
+  {
+    "name": "finerenone_cyp3a4_cited_answer",
+    "request": {
+      "medications": ["finerenone"],
+      "query": "CYP3A4 inhibitor",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_citation_source_ids": ["28aa9af2-2939-46e0-8c9c-af939e81b551"],
+    "expected_phrases": ["CYP3A4", "exposure"],
+    "should_abstain": false
+  },
+  {
+    "name": "warfarin_inr_cited_answer",
+    "request": {
+      "medications": ["warfarin"],
+      "query": "INR monitoring",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_citation_source_ids": ["ae5eb2cc-91f6-42b7-9dba-b3a79a8f2b8c"],
+    "expected_phrases": ["INR", "monitor"],
+    "should_abstain": false
+  },
+  {
+    "name": "unknown_medication_abstains",
+    "request": {
+      "medications": ["medguard-unrecognized-eval-term"],
+      "query": "bleeding risk",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_citation_source_ids": [],
+    "expected_phrases": ["insufficient"],
+    "should_abstain": true
+  },
+  {
+    "name": "irrelevant_query_abstains",
+    "request": {
+      "medications": ["warfarin"],
+      "query": "medguard-unrelated-term-qzvqxyz",
+      "match_all_medications": false,
+      "limit": 10
+    },
+    "expected_citation_source_ids": [],
+    "expected_phrases": ["insufficient"],
+    "should_abstain": true
+  }
+]

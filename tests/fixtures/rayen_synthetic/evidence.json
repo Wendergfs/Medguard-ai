@@ -1,0 +1,146 @@
+{
+  "scope": "Synthetic demonstration passages modeled on public drug-label interaction sections. Not clinical guidance and not a substitute for openFDA source labels.",
+  "terminology": {
+    "warfarin": "11289",
+    "ibuprofen": "5640",
+    "aspirin": "1191",
+    "finerenone": "2562811",
+    "clopidogrel": "329705",
+    "omeprazole": "2053",
+    "apixaban": "1364430",
+    "rifampin": "29767",
+    "simvastatin": "36567",
+    "clarithromycin": "62182",
+    "rivaroxaban": "1114206",
+    "fluconazole": "7226",
+    "naproxen": "2600"
+  },
+  "passages": [
+    {
+      "id": 1,
+      "source_record_id": "42473c39-b5b9-429c-a21f-8c63cbb65310",
+      "effective_time": "20240815",
+      "version": "6",
+      "extraction_status": "reviewed",
+      "rxcuis": ["11289", "5640"],
+      "source_metadata": {
+        "brand_name": ["Coumadin", "Advil"],
+        "generic_name": ["warfarin sodium", "ibuprofen"],
+        "matched_class_terms": ["NSAIDs"]
+      },
+      "source_text": "Drug interactions: Concomitant use of warfarin and ibuprofen may increase the risk of bleeding. Patients receiving warfarin should be monitored closely when NSAIDs such as ibuprofen are added, because the combination can potentiate anticoagulant effects. Consider alternative analgesics when appropriate."
+    },
+    {
+      "id": 2,
+      "source_record_id": "7e0a0e43-5f19-4b3a-9a2a-6e0d2be0f211",
+      "effective_time": "20240112",
+      "version": "3",
+      "extraction_status": "reviewed",
+      "rxcuis": ["11289", "1191"],
+      "source_metadata": {
+        "brand_name": ["Coumadin", "Bayer Aspirin"],
+        "generic_name": ["warfarin sodium", "aspirin"],
+        "matched_class_terms": ["antiplatelet agents"]
+      },
+      "source_text": "Drug interactions: Coadministration of warfarin and aspirin increases the risk of bleeding because of additive effects on hemostasis. Monitor INR and signs of bleeding when aspirin is used together with warfarin. This combination requires careful review by a clinician."
+    },
+    {
+      "id": 3,
+      "source_record_id": "ae5eb2cc-91f6-42b7-9dba-b3a79a8f2b8c",
+      "effective_time": "20231102",
+      "version": "9",
+      "extraction_status": "reviewed",
+      "rxcuis": ["11289"],
+      "source_metadata": {
+        "brand_name": ["Coumadin"],
+        "generic_name": ["warfarin sodium"],
+        "matched_class_terms": []
+      },
+      "source_text": "Monitoring: Frequent INR monitoring is recommended during warfarin therapy, especially after changes in concomitant medication. Dose adjustments should be guided by INR results and clinical status. Patients should be advised about signs of bleeding."
+    },
+    {
+      "id": 4,
+      "source_record_id": "28aa9af2-2939-46e0-8c9c-af939e81b551",
+      "effective_time": "20250220",
+      "version": "2",
+      "extraction_status": "reviewed",
+      "rxcuis": ["2562811"],
+      "source_metadata": {
+        "brand_name": ["Kerendia"],
+        "generic_name": ["finerenone"],
+        "matched_class_terms": ["CYP3A4 inhibitors"]
+      },
+      "source_text": "Drug interactions: Concomitant use of finerenone with strong CYP3A4 inhibitors increases finerenone exposure and the risk of adverse effects. Avoid concomitant use with strong CYP3A4 inhibitors or consider dose adjustment with closer monitoring as described in the prescribing information."
+    },
+    {
+      "id": 5,
+      "source_record_id": "33b1c4e8-2f74-4c0d-9c39-8d0b1f4e6a02",
+      "effective_time": "20230630",
+      "version": "4",
+      "extraction_status": "reviewed",
+      "rxcuis": ["329705", "2053"],
+      "source_metadata": {
+        "brand_name": ["Plavix", "Prilosec"],
+        "generic_name": ["clopidogrel", "omeprazole"],
+        "matched_class_terms": ["proton pump inhibitors"]
+      },
+      "source_text": "Drug interactions: Concomitant use of clopidogrel and omeprazole may reduce the antiplatelet effect of clopidogrel. Avoid omeprazole when possible and consider an alternative agent. The clinical relevance of this interaction should be reviewed."
+    },
+    {
+      "id": 6,
+      "source_record_id": "9d2f7a11-60bc-4e5d-8f3a-1c6e0b9a7d44",
+      "effective_time": "20241001",
+      "version": "5",
+      "extraction_status": "reviewed",
+      "rxcuis": ["1364430", "29767"],
+      "source_metadata": {
+        "brand_name": ["Eliquis"],
+        "generic_name": ["apixaban", "rifampin"],
+        "matched_class_terms": ["CYP3A4 inducers"]
+      },
+      "source_text": "Drug interactions: Coadministration of apixaban with rifampin, a strong CYP3A4 and P-gp inducer, decreases apixaban exposure and may increase thrombotic risk. Avoid concomitant use."
+    },
+    {
+      "id": 7,
+      "source_record_id": "c4e8b920-7a13-4f6e-9b0d-2e5a8c31f709",
+      "effective_time": "20220817",
+      "version": "7",
+      "extraction_status": "reviewed",
+      "rxcuis": ["36567", "62182"],
+      "source_metadata": {
+        "brand_name": ["Zocor"],
+        "generic_name": ["simvastatin", "clarithromycin"],
+        "matched_class_terms": ["CYP3A4 inhibitors"]
+      },
+      "source_text": "Drug interactions: Simvastatin with clarithromycin increases simvastatin exposure and the risk of myopathy. Concomitant use is contraindicated; interrupt simvastatin during clarithromycin therapy."
+    },
+    {
+      "id": 8,
+      "source_record_id": "1f6a9c53-b8d2-4a70-9e11-7c0d3fa2b615",
+      "effective_time": "20240706",
+      "version": "1",
+      "extraction_status": "reviewed",
+      "rxcuis": ["1114206", "7226"],
+      "source_metadata": {
+        "brand_name": ["Xarelto", "Diflucan"],
+        "generic_name": ["rivaroxaban", "fluconazole"],
+        "matched_class_terms": ["CYP3A4 inhibitors"]
+      },
+      "source_text": "Drug interactions: Concomitant use of rivaroxaban and fluconazole can increase rivaroxaban exposure and bleeding risk. Monitor closely and use with caution in patients with renal impairment."
+    },
+    {
+      "id": 9,
+      "source_record_id": "b0d4e5f6-1122-4334-8555-66778899aabb",
+      "effective_time": "20250714",
+      "version": "2",
+      "extraction_status": "unreviewed",
+      "rxcuis": ["11289", "5640"],
+      "source_metadata": {
+        "brand_name": ["Coumadin", "Motrin"],
+        "generic_name": ["warfarin sodium", "ibuprofen"],
+        "matched_class_terms": ["NSAIDs"]
+      },
+      "source_text": "Drug interactions: NSAIDs, including ibuprofen, may potentiate the anticoagulant effect of warfarin and increase bleeding risk. Consider alternative analgesics and monitor therapy closely when concomitant use cannot be avoided."
+    }
+  ]
+}
