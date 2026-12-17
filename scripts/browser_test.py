@@ -171,7 +171,15 @@ def main():
                     "mobile and disconnect."
                 )
             finally:
-                proc.terminate()
+                # Windows venv launchers may own a separate Uvicorn child.
+                if os.name == "nt" and proc.poll() is None:
+                    subprocess.run(
+                        ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                        check=True,
+                        timeout=10,
+                    )
+                else:
+                    proc.terminate()
                 proc.wait(timeout=10)
 
 
