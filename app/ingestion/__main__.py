@@ -14,7 +14,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "action",
-        choices="collect ingest update process report validate migrate".split(),
+        choices="collect ingest update process replay report validate migrate".split(),
     )
     parser.add_argument("--profile", choices=PROFILES, default="smoke")
     parser.add_argument("--names", nargs="+")
@@ -30,7 +30,7 @@ def main():
     if a.action == "migrate":
         from app.core.database import evidence_engine
 
-        from .store import migrate
+        from .migrations import migrate
 
         migrate(evidence_engine())
         return
@@ -47,7 +47,7 @@ def main():
         parser.error("Invalid limits. For larger queries use official bulk files.")
     if a.run and not re.fullmatch("[0-9a-f]{32}", a.run):
         parser.error("Expected 32 hex digits")
-    if not a.run and a.action in ("validate", "report", "process"):
+    if not a.run and a.action in ("validate", "report", "process", "replay"):
         parser.error("--run required")
     rid = a.run or uuid4().hex
     path = a.root / "manifests" / (rid + ".json")
@@ -84,8 +84,18 @@ def main():
 
         print(validate(a.root, run))
         return
-    if a.action == "process" and not run["complete"]:
+    if a.action == "replay" and run["complete"]:
+        rid = uuid4().hex
+        path = a.root / "manifests" / (rid + ".json")
+        report = a.root / "reports" / (rid + ".json")
+        run = {
+            k: run[k]
+            for k in ("config", "pages", "complete", "source", "normalization")
+        }
+        run.update(id=rid, started=utc_now(), replay_of=a.run, failures=[], retries=0)
+    if a.action in ("process", "replay") and not run["complete"]:
         parser.error("Incomplete collection")
+    run.pop("failure_type", None)
     print(rid, flush=True)
     save(path, run)
     try:
