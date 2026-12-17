@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import frontend
+from app.api.evidence import router as evidence_router
 from app.api.routes import authenticate, router
 from app.api.rxnorm import router as rxnorm_router
 from app.core.config import Settings
@@ -99,6 +100,7 @@ def create_app(settings: Settings | None = None):
         return FileResponse(WEB / "index.html")
 
     app.include_router(router)
+    app.include_router(evidence_router, dependencies=[Depends(authenticate)])
     app.include_router(rxnorm_router, dependencies=[Depends(authenticate)])
     app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
     return app
