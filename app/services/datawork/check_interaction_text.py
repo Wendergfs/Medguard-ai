@@ -1,6 +1,8 @@
 """CLI entry point: check_interaction_text."""
 
-if __package__:
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
     from .audit_cli import main
 else:
     from audit_cli import main

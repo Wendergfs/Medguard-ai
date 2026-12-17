@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    docker = shutil.which("docker")
+    docker = shutil.which("docker.exe" if os.name == "nt" else "docker")
     if not docker:
         raise SystemExit("Docker CLI not found. Start Docker Desktop or Docker Engine.")
     try:

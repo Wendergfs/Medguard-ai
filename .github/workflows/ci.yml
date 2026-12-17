@@ -8,9 +8,13 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: uv sync --locked --extra dev
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
+      - run: uv run --locked mypy app --ignore-missing-imports
       - run: uv run --locked pytest -q
   docker-integration:
     runs-on: ubuntu-latest
