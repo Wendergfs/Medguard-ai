@@ -1,0 +1,2 @@
+record_id,identity_present,interaction_passage_count,status,synthetic
+fixture-001,false,1,identity_review_required,true

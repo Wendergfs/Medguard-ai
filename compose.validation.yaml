@@ -1,0 +1,6 @@
+# Only for the isolated validation stack. Do not bind any host ports.
+services:
+  neo4j:
+    ports: !reset []
+  api:
+    ports: !reset []

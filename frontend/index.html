@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MedGuard AI academic evidence research workspace">
+  <title>MedGuard AI | Research workspace</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="MedGuard AI overview">
+      <span class="brand-mark" aria-hidden="true">M<span></span></span>
+      <span>MedGuard <b>AI</b><small>Research workspace</small></span>
+    </a>
+    <div class="nav-group">
+      <p class="nav-caption">Workspace</p>
+      <nav aria-label="Main navigation">
+        <a href="#overview" data-view="overview" class="nav-link active"><span aria-hidden="true">◫</span> Overview</a>
+        <a href="#new" data-view="new" class="nav-link"><span aria-hidden="true">＋</span> New research</a>
+        <a href="#history" data-view="history" class="nav-link"><span aria-hidden="true">◷</span> Research history</a>
+        <a href="#session" data-view="session" class="nav-link"><span aria-hidden="true">◎</span> Session explorer</a>
+      </nav>
+    </div>
+    <div class="nav-group secondary-nav">
+      <p class="nav-caption">System</p>
+      <nav aria-label="System navigation">
+        <a href="#settings" data-view="settings" class="nav-link"><span aria-hidden="true">⚙</span> Connection</a>
+        <a href="/docs" class="nav-link"><span aria-hidden="true">↗</span> API documentation</a>
+      </nav>
+    </div>
+    <div class="side-bottom">
+      <span class="status-dot" id="health-dot"></span><strong id="health-label">Checking API</strong>
+      <p id="service-status">Graph: not connected</p>
+      <div class="version">MedGuard AI 4.0 · Research edition</div>
+    </div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <div class="top-crumb">Workspace <span> / </span><strong id="breadcrumb">Overview</strong></div>
+      <div class="top-actions"><span id="mode" class="pill">Not connected</span><button type="button" class="secondary compact" id="disconnect" hidden>Disconnect</button></div>
+    </header>
+    <div class="content">
+      <section class="notice" role="note"><span class="notice-icon" aria-hidden="true">i</span><div><strong>Research use only</strong><span> Reference matches are not clinical conclusions. Do not enter personal medication lists or patient information.</span></div></section>
+      <div id="feedback" aria-live="polite" role="status" hidden></div>
+      <section id="connect-banner" class="card access">
+        <div><h2>Connect to your workspace</h2><p class="muted">Enter the API key generated in your local <code>.env</code> file.</p></div>
+        <form id="connect-form"><label class="sr-only" for="key">API key</label><input id="key" type="password" placeholder="Workspace API key" autocomplete="off" required><button type="submit">Connect</button></form>
+      </section>
+      <section data-page="overview">
+        <div class="page-heading"><div><h1>Research overview</h1><p class="muted">Monitor research jobs, inspect evidence coverage, and revisit your sessions.</p></div><a class="button" href="#new">＋ New research</a></div>
+        <div class="stats" aria-label="Job statistics">
+          <div class="stat"><div><span>Completed</span><span class="stat-icon green" aria-hidden="true">✓</span></div><strong id="completed-count">—</strong><small>Research sessions</small></div>
+          <div class="stat"><div><span>In progress</span><span class="stat-icon blue" aria-hidden="true">◉</span></div><strong id="running-count">—</strong><small>Workflow executing</small></div>
+          <div class="stat"><div><span>Queued</span><span class="stat-icon yellow" aria-hidden="true">◷</span></div><strong id="queued-count">—</strong><small>Awaiting worker</small></div>
+          <div class="stat"><div><span>Failed</span><span class="stat-icon red" aria-hidden="true">!</span></div><strong id="failed-count">—</strong><small>Requires review</small></div>
+        </div>
+        <div class="overview-grid">
+          <section class="card"><div class="section-header"><div><h2>Recent research</h2><p class="muted">Your latest workspace activity</p></div><a class="quiet-link" href="#history">View all →</a></div><div id="recent" class="history"><p class="empty">Connect to view research sessions.</p></div></section>
+          <section class="card pipeline"><h2>Research pipeline</h2><p class="muted">Evidence metadata from query to report.</p>
+            <ol class="pipeline-list">
+              <li><span>01</span><div><strong>Normalize terminology</strong><small>RxNorm identity and ambiguity checks</small></div></li>
+              <li><span>02</span><div><strong>Retrieve references</strong><small>Public source bibliographic metadata</small></div></li>
+              <li><span>03</span><div><strong>Verify metadata</strong><small>Provenance and fingerprints</small></div></li>
+              <li><span>04</span><div><strong>Graph retrieval</strong><small>Topic and reference relationships</small></div></li>
+              <li><span>05</span><div><strong>Generate research report</strong><small>Bibliographic review and export</small></div></li>
+            </ol>
+          </section>
+        </div>
+        <section class="card"><div class="section-header"><div><h2>Source integrations</h2><p class="muted">Live mode requires network access. Demo mode uses synthetic fixtures.</p></div></div><div class="source-grid"><div><strong>RxNorm</strong><small>Terminology lookup</small></div><div><strong>PubMed</strong><small>Literature metadata</small></div><div><strong>openFDA</strong><small>Label metadata</small></div><div><strong>Neo4j</strong><small>Graph indexing</small></div></div></section>
+      </section>
+      <section data-page="new" hidden>
+        <div class="page-heading"><div><h1>New research</h1><p class="muted">Create an evidence-discovery session for public research terminology.</p></div></div>
+        <div class="overview-grid">
+          <section class="card">
+            <h2>Research query</h2><p class="muted">Enter one to three public ingredient or brand names. Only reference metadata will be retrieved.</p>
+            <form id="research-form">
+              <label for="names">Research terminology</label>
+              <textarea id="names" rows="4" placeholder="Separate names with commas" required maxlength="250"></textarea>
+              <div id="demo-action" hidden><button type="button" class="secondary" id="demo">Use synthetic demo names</button></div>
+              <label class="check"><input type="checkbox" id="consent" required> I am submitting public research terms, not personal medical information.</label>
+              <button type="submit" id="submit" disabled>Start research</button>
+            </form>
+          </section>
+          <section class="card"><h2>What you'll receive</h2><ul class="plain-list"><li>Terminology normalization and ambiguity status</li><li>Source coverage and bibliographic reference inventory</li><li>Topic–reference knowledge graph</li><li>Metadata search, selection, audit and export</li></ul><p class="muted">No medication recommendations, safety verdict, or dosing guidance is generated.</p></section>
+        </div>
+      </section>
+      <section data-page="history" hidden>
+        <div class="page-heading"><div><h1>Research history</h1><p class="muted">Browse saved jobs and inspect completed research.</p></div><button id="refresh" type="button" class="secondary" disabled>Refresh</button></div>
+        <section class="card">
+          <div class="history-tools"><label for="status-filter">Status<select id="status-filter"><option value="">All statuses</option><option>completed</option><option>running</option><option>queued</option><option>failed</option><option>cancelled</option></select></label><label for="history-search">Search this page<input id="history-search" placeholder="Search ID, status or mode"></label></div>
+          <div id="history" class="history"><p class="empty">Connect to view research sessions.</p></div>
+          <div class="pagination"><button type="button" class="secondary" id="prev" disabled>Previous</button><span id="page-info" class="muted">Page 1</span><button type="button" class="secondary" id="next" disabled>Next</button></div>
+        </section>
+      </section>
+      <section data-page="session" hidden>
+        <div class="page-heading"><div><h1>Session explorer</h1><p class="muted">Review one research session, its references and its audit trail.</p></div><a class="button secondary" href="#history">Back to history</a></div>
+        <div id="details" aria-live="polite"><div class="card empty">Select a session from research history to begin.</div></div>
+      </section>
+      <section data-page="settings" hidden>
+        <div class="page-heading"><div><h1>Connection</h1><p class="muted">Inspect the current API and research mode.</p></div><button id="check-health" type="button" class="secondary">Check API</button></div>
+        <section class="card"><h2>Service status</h2><dl class="system-info"><dt>API</dt><dd id="settings-health">Checking</dd><dt>Readiness</dt><dd id="settings-ready">Checking</dd><dt>Research mode</dt><dd id="settings-mode">Not connected</dd><dt>Graph storage</dt><dd id="settings-graph">Not connected</dd></dl><p class="muted">Your workspace key is held in memory only. Reconnect after reloading the browser. Modes are configured on the server in <code>.env</code>.</p></section>
+      </section>
+      <footer>MedGuard AI 4.0 · Academic reference discovery</footer>
+    </div>
+  </main>
+</body>
+</html>
