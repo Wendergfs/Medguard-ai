@@ -46,3 +46,5 @@ drug_label_evidence.jsonl
 interaction_candidates.jsonl
 interaction_audit_report.json
 *.sqlite3*
+
+!/examples/drug-label-synthetic.json

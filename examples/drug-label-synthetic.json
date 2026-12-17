@@ -1,0 +1,35 @@
+{
+  "synthetic": true,
+  "results": [
+    {
+      "id": "synthetic-a",
+      "set_id": "synthetic-set",
+      "openfda": {
+        "generic_name": [
+          "Synthetic Alpha"
+        ]
+      },
+      "drug_interactions": [
+        "Synthetic placeholder for a source section."
+      ]
+    },
+    {
+      "id": "synthetic-a",
+      "set_id": "synthetic-set",
+      "openfda": {
+        "generic_name": [
+          "Synthetic Alpha"
+        ]
+      },
+      "drug_interactions": [
+        "Synthetic placeholder for a source section."
+      ]
+    },
+    {
+      "id": "synthetic-b",
+      "drug_interactions": [
+        "Synthetic test only."
+      ]
+    }
+  ]
+}
