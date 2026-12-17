@@ -5,6 +5,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+Mode = Literal["postgres_fts", "qdrant_dense", "hybrid_rrf"]
+
 
 class Hit(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=False)
@@ -18,8 +20,12 @@ class Hit(BaseModel):
     label_rxcuis: tuple[str, ...]
     checksum: str
     active: Literal[True]
-    method: Literal["postgres_fts"]
-    score: float = Field(ge=0, allow_inf_nan=False)
+    method: Mode
+    lexical_rank: int | None = None
+    dense_rank: int | None = None
+    lexical_score: float | None = None
+    similarity: float | None = None
+    score: float = Field(ge=-1, allow_inf_nan=False)
     corpus_version: str
 
 
@@ -29,6 +35,11 @@ class SearchResult(BaseModel):
         "unfiltered", "resolved", "ambiguous", "unresolved", "needs_ingredient_review"
     ]
     hits: list[Hit]
+    mode: Mode = "postgres_fts"
+    degraded: str | None = None
+    snapshot: str | None = None
+    embedding: str | None = None
+    collection: str | None = None
 
 
 # Rayen 399bca9 evidence_retriever: English FTS, exact normalized lookup.
@@ -68,18 +79,9 @@ def search(
     """Read only. Never relax a failed medication filter."""
     if not query.strip() or not 1 <= top_k <= 100:
         raise ValueError("Expected query and top_k in 1..100")
-    rx = None
-    if medication is not None:
-        rows = conn.execute(text(LOOKUP), {"term": medication}).all()
-        ids = {r.rxcui for r in rows if r.rxcui}
-        statuses = {r.status for r in rows}
-        if len(ids) > 1 or "ambiguous" in statuses:
-            return SearchResult(resolution="ambiguous", hits=[])
-        if "needs_ingredient_review" in statuses:
-            return SearchResult(resolution="needs_ingredient_review", hits=[])
-        if not ids or statuses != {"resolved"}:
-            return SearchResult(resolution="unresolved", hits=[])
-        rx = ids.pop()
+    rx, failure = resolve(conn, medication)
+    if failure:
+        return failure
     rows = conn.execute(
         text(SEARCH), dict(query=query, section=section, rx=rx, k=top_k)
     )
@@ -88,6 +90,22 @@ def search(
         for row in rows.mappings()
     ]
     return SearchResult(resolution="resolved" if rx else "unfiltered", hits=hits)
+
+
+def resolve(conn, medication):
+    rx = None
+    if medication is not None:
+        rows = conn.execute(text(LOOKUP), {"term": medication}).all()
+        ids = {r.rxcui for r in rows if r.rxcui}
+        statuses = {r.status for r in rows}
+        if len(ids) > 1 or "ambiguous" in statuses:
+            return None, SearchResult(resolution="ambiguous", hits=[])
+        if "needs_ingredient_review" in statuses:
+            return None, SearchResult(resolution="needs_ingredient_review", hits=[])
+        if not ids or statuses != {"resolved"}:
+            return None, SearchResult(resolution="unresolved", hits=[])
+        rx = ids.pop()
+    return rx, None
 
 
 if __name__ == "__main__":

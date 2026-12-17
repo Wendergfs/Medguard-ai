@@ -35,7 +35,21 @@ def points(hit, event):
     for start, end, n, part in windows(hit.body):
         digest = sha256(part.encode()).hexdigest()
         uid = str(uuid5(NAMESPACE_URL, f"{NAME}/{hit.pid}/{start}/{end}/{digest}"))
-        payload = hit.model_dump(mode="json", exclude={"body", "method", "score"})
+        payload = hit.model_dump(
+            mode="json",
+            include={
+                "pid",
+                "doc",
+                "vid",
+                "url",
+                "section",
+                "ingredient_rxcuis",
+                "label_rxcuis",
+                "checksum",
+                "active",
+                "corpus_version",
+            },
+        )
         payload.update(
             model=MODEL,
             revision=REV,
