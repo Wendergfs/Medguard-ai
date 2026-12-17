@@ -65,6 +65,7 @@ def test_claim(ref, quote, ok):
     if ok:
         assert out["citations"][0]["pid"] == "a"
     assert answer("moon rover", result)["abstained"]
+    assert answer("Can I take synthetic trial?", result)["abstained"]
 
 
 def test_retry(monkeypatch):
@@ -181,6 +182,15 @@ def test_events(monkeypatch):
             assert any(h.pid == new and h.body.endswith("revised.") for h in lookup())
             assert new not in [h.pid for h in lookup("pregnancy")]
             assert sync(c, q, name, check=True)["pending"] == 0
+            with c.begin_nested() as transaction:
+                c.execute(text("DELETE FROM corpus.events WHERE pid=:p"), {"p": new})
+                c.execute(
+                    text("UPDATE corpus.passages SET active=false WHERE pid=:p"),
+                    {"p": new},
+                )
+                with pytest.raises(ValueError, match="Orphans"):
+                    sync(c, q, name)
+                transaction.rollback()
 
             def offline(*_):
                 raise TimeoutError

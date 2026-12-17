@@ -5,7 +5,7 @@ from functools import lru_cache
 from fastapi import APIRouter, HTTPException
 
 from app.core.database import evidence_engine
-from app.services.bge import MODEL, REV
+from app.services.bge import MODEL, REV, TokenLimit
 from app.services.dense import manifest, store
 from app.services.grounded import answer
 from app.services.hybrid import Request, retrieve
@@ -25,6 +25,8 @@ def evidence(payload: Request) -> SearchResult:
     try:
         with database().connect() as c:
             return retrieve(c, payload)
+    except TokenLimit as exc:
+        raise HTTPException(422, "Query exceeds BGE token limit") from exc
     except Exception as exc:
         raise HTTPException(503, "Evidence retrieval unavailable") from exc
 

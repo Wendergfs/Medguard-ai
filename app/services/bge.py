@@ -67,9 +67,13 @@ def windows(body):
         start = end - 48
 
 
+class TokenLimit(ValueError):
+    pass
+
+
 def encode(strings: list[str]):
     if any(len(tokenizer().encode(s).ids) > 512 for s in strings):
-        raise ValueError("BGE token limit")
+        raise TokenLimit("BGE token limit")
     a = np.stack(list(engine().embed(strings, batch_size=len(strings))))
     if a.shape != (len(strings), 384) or not np.allclose(
         np.linalg.norm(a, axis=1), 1, atol=1e-5

@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.services.bge import MODEL, REV
+from app.services.bge import MODEL, REV, TokenLimit
 from app.services.dense import dense, manifest
 from app.services.retrieval import Mode, SearchResult, resolve, search
 from app.services.vectors import NAME
@@ -85,7 +85,7 @@ def retrieve(c, r: Request):
                 r.section,
                 r.top_k if mode == "qdrant_dense" else r.dense_depth,
             )
-        except SQLAlchemyError:
+        except (SQLAlchemyError, TokenLimit):
             raise
         except Exception as exc:
             if mode != "hybrid_rrf":
