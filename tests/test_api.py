@@ -213,3 +213,13 @@ def test_rxnorm_route(client, monkeypatch):
     assert client.get(url, params={"term": "  "}, headers=HEADERS).status_code == 422
     response = client.get(url, params={"term": "Alpha"}, headers=HEADERS)
     assert response.status_code == 502 and "internal detail" not in response.text
+
+
+def test_evidence_auth(client):
+    for route in ("answer", "search"):
+        path = "/api/v2/evidence/" + route
+        assert client.post(path, json={"query": "example"}).status_code == 401
+        assert (
+            client.post(path, json={"query": " "}, headers=HEADERS).status_code == 422
+        )
+    assert client.get("/api/v2/evidence/index").status_code == 401
