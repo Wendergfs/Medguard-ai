@@ -1,23 +1,26 @@
 """Replay latest per-PID events against a consistent active snapshot."""
 
+import json
 import os
 import time
 from itertools import batched
+from pathlib import Path
 
 from qdrant_client import models as m
 from sqlalchemy import text
 
 from app.core.database import evidence_engine
 from app.services.bge import MODEL, REV, encode
-from app.services.retrieval import SEARCH, Hit
+from app.services.retrieval import COLUMNS, Hit
 from app.services.vectors import NAME, client, ensure, points
 
-ALL = (
-    SEARCH.split("ts_rank_cd")[0]
+ACTIVE = (
+    COLUMNS
     + """0 AS score
 FROM corpus.passages p JOIN corpus.versions v USING(vid)
 JOIN corpus.runs r USING(rid)
-WHERE p.active AND v.active ORDER BY p.pid"""
+WHERE p.active AND v.active
+"""
 )
 
 
@@ -27,7 +30,7 @@ def records(c):
         text("select pid,seq,action from corpus.events order by seq")
     ):
         events[pid] = (seq, action)
-    for row in c.execute(text(ALL), {"query": ""}).mappings():
+    for row in c.execute(text(ACTIVE + " ORDER BY p.pid")).mappings():
         h = Hit.model_validate(dict(row, label_rxcuis=row["label_rxcuis"] or []))
         seq, action = events[h.pid]
         if action not in ("INDEX", "REINDEX"):
@@ -70,7 +73,7 @@ def sync(c, q, name=NAME, batch=8, check=False):
     if not c.scalar(text("select pg_try_advisory_xact_lock(301934)")):
         raise RuntimeError("Sync already running")
     if not check:
-        ensure(q, name)
+        retry(ensure, q, name)
     current = retry(inventory, q, name)
     expected = {}
     pending = []
@@ -84,7 +87,9 @@ def sync(c, q, name=NAME, batch=8, check=False):
             if current.get(uid) != p:
                 pending.append((uid, p, s))
     stale = sorted(current.keys() - expected.keys())
+    last = c.scalar(text("SELECT coalesce(max(seq),0) FROM corpus.events"))
     stats = dict(
+        observed_seq=last,
         collection=name,
         parents=len(parents),
         vectors=len(expected),
@@ -93,6 +98,11 @@ def sync(c, q, name=NAME, batch=8, check=False):
     )
     if check:
         return stats
+    if stale:
+        # A wrong/empty DATABASE_URL must not purge another corpus.
+        known = set(c.scalars(text("SELECT pid FROM corpus.events")))
+        if any(current[uid]["pid"] not in known for uid in stale):
+            raise ValueError("Orphans outside event history, verify database")
     print(stats, flush=True)
     for i, group in enumerate(batched(pending, batch)):
         vectors = encode([x[2] for x in group])
@@ -116,4 +126,11 @@ if __name__ == "__main__":
         .connect()
         .execution_options(isolation_level="REPEATABLE READ") as conn
     ):
-        print(sync(conn, client(), batch=int(os.getenv("MG_BATCH", "8"))))
+        result = sync(conn, client(), batch=int(os.getenv("MG_BATCH", "8")))
+        # Diagnostic only. Per-window acknowledgements remain authoritative.
+        path = Path(os.getenv("MG_PROGRESS", "data/" + NAME + ".json"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(result))
+        tmp.replace(path)
+        print(result)

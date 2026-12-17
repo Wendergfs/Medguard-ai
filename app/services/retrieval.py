@@ -48,15 +48,17 @@ SELECT DISTINCT m.status,m.rxcui FROM corpus.mentions m
 JOIN corpus.versions v USING(vid)
 WHERE v.active AND lower(btrim(m.term))=lower(btrim(:term))
 """
-SEARCH = """
-WITH q AS (SELECT websearch_to_tsquery('english',:query) AS value)
+COLUMNS = """
 SELECT p.pid,v.doc,v.vid,p.body,v.url,p.section,p.checksum,p.active,
        ARRAY(SELECT DISTINCT m.rxcui FROM corpus.mentions m
              WHERE m.vid=v.vid AND m.status='resolved' AND m.rxcui IS NOT NULL
              ORDER BY m.rxcui) AS ingredient_rxcuis,
        COALESCE(v.meta->'rxcui','[]'::jsonb) AS label_rxcuis,
        r.corpus_version,'postgres_fts' AS method,
-       ts_rank_cd(to_tsvector('english',p.body),q.value) AS score
+"""
+SEARCH = f"""
+WITH q AS (SELECT websearch_to_tsquery('english',:query) AS value)
+{COLUMNS}       ts_rank_cd(to_tsvector('english',p.body),q.value) AS score
 FROM corpus.passages p JOIN corpus.versions v USING(vid)
 JOIN corpus.runs r USING(rid) CROSS JOIN q
 WHERE p.active AND v.active AND to_tsvector('english',p.body) @@ q.value

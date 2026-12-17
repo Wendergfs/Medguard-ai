@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from app.services.bge import MODEL, PREFIX, REV, encode
 from app.services.retrieval import Hit
-from app.services.sync import ALL
+from app.services.sync import ACTIVE
 from app.services.vectors import NAME, client, points
 
 
@@ -62,8 +62,8 @@ def dense(c, query, rx, section, depth, q=None, name=NAME):
         if not ids:
             return []
         rows = c.execute(
-            text(ALL.replace("ORDER BY p.pid", "AND p.pid=ANY(:ids)")),
-            {"query": "", "ids": ids},
+            text(ACTIVE + " AND p.pid=ANY(:ids)"),
+            {"ids": ids},
         )
         latest = dict(
             c.execute(

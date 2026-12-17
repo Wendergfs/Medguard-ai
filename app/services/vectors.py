@@ -23,12 +23,12 @@ def ensure(q, name=NAME):
         q.create_collection(
             name, vectors_config=m.VectorParams(size=384, distance=m.Distance.COSINE)
         )
-    for key in ("section", "ingredient_rxcuis"):
-        if key not in q.get_collection(name).payload_schema:
-            q.create_payload_index(name, key, m.PayloadSchemaType.KEYWORD, wait=True)
     v = q.get_collection(name).config.params.vectors
     if v.size != 384 or v.distance != m.Distance.COSINE:
         raise ValueError("Incompatible collection")
+    for key in ("section", "ingredient_rxcuis"):
+        if key not in q.get_collection(name).payload_schema:
+            q.create_payload_index(name, key, m.PayloadSchemaType.KEYWORD, wait=True)
 
 
 def points(hit, event):
