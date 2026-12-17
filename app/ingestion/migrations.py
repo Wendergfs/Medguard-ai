@@ -38,6 +38,16 @@ CREATE TABLE corpus.errors(
 """
 
 
+# Adapted from Rayen 399bca9, 002_evidence_retrieval_indexes.sql.
+V2 = """
+CREATE INDEX corpus_mention_term ON corpus.mentions(lower(btrim(term)),vid);
+CREATE INDEX corpus_mention_rx ON corpus.mentions(rxcui,vid) WHERE status='resolved';
+CREATE INDEX corpus_active_section ON corpus.passages(section,vid) WHERE active;
+CREATE INDEX corpus_active_fts ON corpus.passages
+    USING GIN(to_tsvector('english',body)) WHERE active;
+"""
+
+
 def migrate(engine):
     with engine.begin() as c:
         c.execute(text("SELECT pg_advisory_xact_lock(718632)"))
@@ -47,7 +57,7 @@ def migrate(engine):
                 "CREATE TABLE IF NOT EXISTS corpus.migrations(revision int PRIMARY KEY)"
             )
         )
-        for revision, sql in enumerate([V1], 1):
+        for revision, sql in enumerate([V1, V2], 1):
             if not c.scalar(
                 text("SELECT 1 FROM corpus.migrations WHERE revision=:r"),
                 dict(r=revision),
