@@ -1,4 +1,5 @@
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -44,6 +45,46 @@ ALLOWED_TERM_TYPES = {
     "SCD",  # Semantic clinical drug
     "SBD",  # Semantic branded drug
 }
+
+CONTEXT_SUPPRESSIONS = {
+    "dopamine": re.compile(
+        r"\s+(?:(?:receptor)\s+)?agonists?\b",
+        re.IGNORECASE,
+    ),
+    "warfarin": re.compile(
+        r"[- ]like\s+(?:drugs?|agents?|anticoagulants?)\b",
+        re.IGNORECASE,
+    ),
+}
+
+# Only surface these historical misses when the local dictionary has no match.
+UNRESOLVED_MEDICATION_TERMS = {"guanethidine", "hydroxyprogesterone caproate", "tilade"}
+
+
+def is_context_suppressed(term, end, text):
+    pattern = CONTEXT_SUPPRESSIONS.get(term.lower())
+    return bool(pattern and pattern.match(text[end : end + 64]))
+
+
+def contextual_matches(processor, text):
+    return [
+        (term, start, end)
+        for term, start, end in processor.extract_keywords(text, span_info=True)
+        if not is_context_suppressed(term, end, text)
+    ]
+
+
+def unresolved_matches(processor, text):
+    return [
+        dict(
+            matched_text=text[start:end],
+            start=start,
+            end=end,
+            match_status="unresolved",
+        )
+        for _, start, end in processor.extract_keywords(text, span_info=True)
+    ]
+
 
 MIN_TERM_LENGTH = 3
 
@@ -139,6 +180,9 @@ def match_medications():
     print(f"Loaded terminology names: {len(term_to_concepts):,}")
 
     processor = build_keyword_processor(term_to_concepts)
+    unknown = build_keyword_processor(
+        UNRESOLVED_MEDICATION_TERMS - set(term_to_concepts)
+    )
 
     print("Medication matching engine ready.")
 
@@ -176,7 +220,8 @@ def match_medications():
                 continue
 
             # Return the matched keyword and its character positions.
-            found = processor.extract_keywords(text, span_info=True)
+            found = contextual_matches(processor, text)
+            unresolved = unresolved_matches(unknown, text)
 
             # Remove duplicate occurrences of the same name
             # within one passage, preserving the first occurrence.
@@ -233,7 +278,16 @@ def match_medications():
                 "source_text": text,
                 "medication_mentions": medication_mentions,
                 "mention_count": len(medication_mentions),
-                "matching_status": ("matched" if medication_mentions else "unmatched"),
+                "unresolved_medication_mentions": unresolved,
+                "matching_status": (
+                    "partially_matched"
+                    if medication_mentions and unresolved
+                    else "matched"
+                    if medication_mentions
+                    else "unresolved"
+                    if unresolved
+                    else "unmatched"
+                ),
             }
 
             output.write(json.dumps(result, ensure_ascii=False) + "\n")
